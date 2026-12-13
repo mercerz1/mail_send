@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📧 邮件发送工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #f5f7fa;
+            --text: #333;
+            --text-soft: #666;
+            --text-muted: #999;
+            --label: #555;
+            --card-bg: #ffffff;
+            --card-shadow: 0 2px 8px rgba(0,0,0,.06);
+            --border: #ddd;
+            --border-soft: #eee;
+            --input-bg: #ffffff;
+            --input-text: #333;
+            --header-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --accent: #667eea;
+            --tab-bg: #f7f9ff;
+            --tab-border: #e3e8f4;
+            --tab-text: #445;
+            --tab-active-bg: #667eea;
+            --tab-active-text: #ffffff;
+            --check-bg: #fbfcff;
+            --check-border: #eef1f8;
+            --notice-bg: #eef3ff;
+            --notice-text: #33509a;
+            --notice-border: #d3e0ff;
+            --attachment-bg: #f8f9fa;
+            --attachment-border: #ccc;
+            --status-info-bg: #e8f0fe;
+            --status-info-text: #1a56db;
+            --status-success-bg: #e8f8ee;
+            --status-success-text: #1e7e34;
+            --status-error-bg: #fdeaea;
+            --status-error-text: #c0392b;
+            --warning-bg: #fff4e5;
+            --warning-text: #8a5a00;
+            --warning-border: #ffd8a8;
+            --code-bg: #f3f5fb;
+            --editor-bg: #ffffff;
+            --toolbar-bg: #f7f9ff;
+            --toolbar-btn-bg: #ffffff;
+            --log-bg: #0f172a;
+            --log-text: #d7e3ff;
+        }
+        [data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0f1420;
+            --text: #e6e9f2;
+            --text-soft: #b6bfd2;
+            --text-muted: #8b95ab;
+            --label: #c3cbdc;
+            --card-bg: #1a2030;
+            --card-shadow: 0 2px 10px rgba(0,0,0,.45);
+            --border: #333d54;
+            --border-soft: #2b3446;
+            --input-bg: #121826;
+            --input-text: #e6e9f2;
+            --header-gradient: linear-gradient(135deg, #3b4a8c 0%, #4d3570 100%);
+            --accent: #8fa2ff;
+            --tab-bg: #222a3c;
+            --tab-border: #333d54;
+            --tab-text: #c3cbdc;
+            --tab-active-bg: #5666c9;
+            --tab-active-text: #ffffff;
+            --check-bg: #1d2434;
+            --check-border: #2b3446;
+            --notice-bg: #1b2740;
+            --notice-text: #b9c9ff;
+            --notice-border: #31436b;
+            --attachment-bg: #151b29;
+            --attachment-border: #3a4660;
+            --status-info-bg: #17233d;
+            --status-info-text: #9db8ff;
+            --status-success-bg: #14301f;
+            --status-success-text: #78d79a;
+            --status-error-bg: #3a1c1f;
+            --status-error-text: #ff9d94;
+            --warning-bg: #33290f;
+            --warning-text: #ffd98c;
+            --warning-border: #67501b;
+            --code-bg: #222a3c;
+            --editor-bg: #121826;
+            --toolbar-bg: #1d2434;
+            --toolbar-btn-bg: #222a3c;
+            --log-bg: #0a0f1a;
+            --log-text: #c8d6f7;
+        }
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--header-gradient);
+            color: white; padding: 20px 24px; border-radius: 12px; margin-bottom: 20px;
+        }
+        header h1 { font-size: 24px; }
+        header .version { font-size: 13px; opacity: .85; }
+        .layout { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
+        @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+        .card {
+            background: var(--card-bg); border-radius: 12px; padding: 20px;
+            box-shadow: var(--card-shadow); color: var(--text);
+        }
+        .card-title { font-size: 16px; font-weight: 600; margin-bottom: 14px; }
+        .card-title-row { display: flex; align-items: center; justify-content: space-between;
+                          gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+        .card-title-row .card-title { margin-bottom: 0; }
+        .card-title-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 13px; color: var(--label); margin-bottom: 4px; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+            border-radius: 6px; font-size: 13px; font-family: inherit;
+            background: var(--input-bg); color: var(--input-text);
+        }
+        .form-group input[type="checkbox"], .form-group input[type="radio"] { width: auto; }
+        .form-group textarea { min-height: 60px; resize: vertical; }
+        .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .row .form-group { flex: 1; margin-bottom: 0; }
+        .btn {
+            padding: 9px 18px; border: none; border-radius: 6px;
+            font-size: 14px; cursor: pointer; color: white; background: #667eea;
+        }
+        .btn:hover { opacity: .9; }
+        .btn-secondary { background: #6c757d; }
+        .btn-success { background: #28a745; }
+        .btn-warning { background: #f39c12; }
+        .btn-danger { background: #dc3545; }
+        .btn-small { padding: 5px 10px; font-size: 12px; }
+        .status { margin-top: 12px; padding: 10px; border-radius: 6px; font-size: 13px; display: none; }
+        .status.info { display: block; background: var(--status-info-bg); color: var(--status-info-text); }
+        .status.success { display: block; background: var(--status-success-bg); color: var(--status-success-text); }
+        .status.error { display: block; background: var(--status-error-bg); color: var(--status-error-text); }
+        .file-list { max-height: 320px; overflow: auto; }
+        .file-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 10px; border: 1px solid var(--border-soft); border-radius: 6px; margin-bottom: 6px;
+            background: var(--card-bg);
+        }
+        .file-item .name { font-size: 13px; word-break: break-all; }
+        .file-item .meta { font-size: 11px; color: var(--text-muted); }
+        .attachment-box {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--attachment-bg); border: 1px dashed var(--attachment-border); border-radius: 6px;
+            padding: 8px 12px; margin-bottom: 12px; font-size: 13px;
+        }
+        .empty { color: var(--text-muted); font-size: 13px; text-align: center; padding: 12px 0; }
+        details { margin-bottom: 14px; }
+        summary { cursor: pointer; font-size: 13px; color: var(--accent); padding: 4px 0; }
+        .recipients-preview { font-size: 12px; color: var(--text-soft); margin-bottom: 10px; }
+        .paths-card { margin-top: 20px; }
+        .paths-note { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.6; }
+        .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid var(--border-soft); padding-bottom: 12px; }
+        .tab {
+            padding: 8px 14px; border: 1px solid var(--tab-border); border-radius: 8px;
+            background: var(--tab-bg); color: var(--tab-text); font-size: 13px; cursor: pointer;
+        }
+        .tab.active { background: var(--tab-active-bg); border-color: var(--tab-active-bg); color: var(--tab-active-text); }
+        .path-panel { display: none; }
+        .path-panel.active { display: block; }
+        .sub-title { font-size: 13px; font-weight: 600; color: var(--tab-text); margin: 14px 0 8px; }
+        .check-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .check-item {
+            display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px;
+            border: 1px solid var(--check-border); border-radius: 8px; background: var(--check-bg); font-size: 13px;
+        }
+        .badge { flex: 0 0 auto; padding: 2px 7px; border-radius: 10px; font-size: 11px; color: #fff; margin-top: 1px; }
+        .badge.pass { background: #28a745; }
+        .badge.warn { background: #f39c12; }
+        .badge.fail { background: #dc3545; }
+        .badge.sent { background: #6c757d; }
+        .check-item .hint { color: var(--text-muted); font-size: 12px; margin-top: 3px; }
+        .log {
+            margin-top: 12px; background: var(--log-bg); color: var(--log-text); border-radius: 8px;
+            padding: 10px 12px; font-size: 12px; line-height: 1.6; max-height: 260px;
+            overflow: auto; white-space: pre-wrap; word-break: break-all;
+        }
+        .file-item .actions { display: flex; gap: 6px; flex: 0 0 auto; }
+        .detected { font-size: 12px; color: var(--text-soft); margin-top: 10px; line-height: 1.8; }
+        .detected code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+        .header-link {
+            color: #fff; text-decoration: none; font-size: 13px;
+            background: rgba(255,255,255,.18); padding: 6px 12px; border-radius: 8px;
+        }
+        .header-link:hover { background: rgba(255,255,255,.3); }
+        .inline-link { color: var(--accent); font-size: 12px; text-decoration: none; }
+        .config-warning {
+            display: none; background: var(--warning-bg); color: var(--warning-text); border: 1px solid var(--warning-border);
+            padding: 10px 14px; border-radius: 8px; font-size: 13px; line-height: 1.7;
+            margin-bottom: 14px; white-space: pre-wrap;
+        }
+        .config-warning.show { display: block; }
+        .path-notice {
+            background: var(--notice-bg); color: var(--notice-text); border: 1px solid var(--notice-border);
+            padding: 9px 12px; border-radius: 8px; font-size: 12px; line-height: 1.7;
+            margin-bottom: 12px;
+        }
+        .inline-link:hover { text-decoration: underline; }
+        .editor-toolbar {
+            display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+            padding: 6px; margin-bottom: 6px; border: 1px solid var(--border);
+            border-radius: 6px; background: var(--toolbar-bg);
+        }
+        .editor-toolbar select {
+            width: auto; padding: 4px 6px; font-size: 12px; border: 1px solid var(--border);
+            border-radius: 4px; background: var(--toolbar-btn-bg); color: var(--text);
+        }
+        .editor-toolbar input[type="color"] {
+            width: 34px; height: 28px; padding: 1px; border: 1px solid var(--border);
+            border-radius: 4px; background: var(--toolbar-btn-bg); cursor: pointer;
+        }
+        .tool-btn {
+            min-width: 30px; padding: 4px 8px; border: 1px solid var(--border);
+            border-radius: 4px; background: var(--toolbar-btn-bg); color: var(--text);
+            font-size: 13px; cursor: pointer; font-family: inherit;
+        }
+        .tool-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .rich-editor {
+            min-height: 170px; padding: 10px 12px; border: 1px solid var(--border);
+            border-radius: 6px; background: var(--editor-bg); color: var(--text);
+            font-size: 14px; line-height: 1.7; overflow: auto; outline: none;
+        }
+        .rich-editor:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(102,126,234,.18); }
+        .rich-editor:empty::before { content: attr(data-placeholder); color: var(--text-muted); }
+        .template-editor { min-height: 90px; }
+        .rich-editor a { color: var(--accent); }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border-bottom: 1px solid var(--border-soft); padding: 6px 8px; text-align: left; }
+        [data-theme="dark"] .card { background: var(--card-bg); box-shadow: var(--card-shadow); }
+        [data-theme="dark"] .file-item { background: var(--card-bg); border-color: var(--border-soft); }
+        [data-theme="dark"] .path-notice { background: var(--notice-bg); color: var(--notice-text); border-color: var(--notice-border); }
+        [data-theme="dark"] .check-item { background: var(--check-bg); border-color: var(--check-border); }
+        [data-theme="dark"] .status.info { background: var(--status-info-bg); color: var(--status-info-text); }
+        [data-theme="dark"] .status.success { background: var(--status-success-bg); color: var(--status-success-text); }
+        [data-theme="dark"] .status.error { background: var(--status-error-bg); color: var(--status-error-text); }
+        [data-theme="dark"] .rich-editor { background: var(--editor-bg); border-color: var(--border); color: var(--text); }
+        [data-theme="dark"] table, [data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea {
+            background: var(--input-bg); color: var(--input-text); border-color: var(--border);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📧 邮件发送工具</h1>
+            <div style="display:flex; align-items:center; gap:12px;">
+                <a class="header-link" href="/manage">📒 锚点管理</a>
+                <button id="themeToggle" class="header-link" style="border:0;cursor:pointer;font-family:inherit;"
+                        onclick="toggleTheme()" title="切换黑夜模式">🌙 黑夜模式</button>
+                <button class="header-link" style="border:0;cursor:pointer;font-family:inherit;"
+                        onclick="exitApp()" title="结束邮件发送工具进程">⏻ 退出程序</button>
+                <span class="version" id="version-text">v1.2</span>
+            </div>
+        </header>
+
+        <div id="configWarning" class="config-warning"></div>
+
+        <details>
+            <summary>⚙️ 邮件配置（SMTP 账号 / 收件人 / 半成品文件夹）</summary>
+            <div class="card" style="margin-top:8px;">
+                <div class="row">
+                    <div class="form-group">
+                        <label>SMTP 服务器</label>
+                        <input type="text" id="cfg-smtp-server" placeholder="如 smtp.qq.com">
+                    </div>
+                    <div class="form-group" style="max-width:110px;">
+                        <label>端口</label>
+                        <input type="number" id="cfg-smtp-port" value="465">
+                    </div>
+                    <div class="form-group" style="flex:0 0 auto;">
+                        <label>&nbsp;</label><br>
+                        <label style="font-size:13px;"><input type="checkbox" id="cfg-smtp-ssl" checked> 使用SSL</label>
+                    </div>
+                    <div class="form-group" style="flex:0 0 auto;">
+                        <label>&nbsp;</label><br>
+                        <label style="font-size:13px;"><input type="checkbox" id="cfg-smtp-starttls"> 使用STARTTLS</label>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>SMTP 用户名（账号）</label>
+                        <input type="text" id="cfg-smtp-user" placeholder="如 xxx@qq.com">
+                    </div>
+                    <div class="form-group">
+                        <label>SMTP 密码（授权码）</label>
+                        <input type="password" id="cfg-smtp-password" placeholder="邮箱授权码">
+                    </div>
+                    <div class="form-group">
+                        <label>发件人地址</label>
+                        <input type="text" id="cfg-from-addr" placeholder="如 xxx@qq.com">
+                    </div>
+                    <div class="form-group" style="max-width:130px;">
+                        <label>SMTP 超时（秒）</label>
+                        <input type="number" id="cfg-smtp-timeout" value="30" min="5">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label style="font-size:13px;"><input type="checkbox" id="cfg-foxmail-sync" checked> 发送后同步到 Foxmail 已发送（IMAP）</label>
+                        <div style="font-size:12px;color:var(--text-soft);margin-top:4px;">
+                            复用 SMTP 账号/授权码，Foxmail 需为 IMAP 账号；IMAP 不可用时不影响邮件发送。
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>IMAP 服务器（留空自动推导）</label>
+                        <input type="text" id="cfg-imap-host" placeholder="如 imap.qq.com">
+                    </div>
+                    <div class="form-group" style="max-width:110px;">
+                        <label>IMAP 端口</label>
+                        <input type="number" id="cfg-imap-port" value="993">
+                    </div>
+                    <div class="form-group">
+                        <label>已发送文件夹（留空自动识别）</label>
+                        <input type="text" id="cfg-imap-folder" placeholder="如 Sent Messages">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>全局收件人（未选择厂区名单时使用；建议在 <a class="inline-link" href="/manage">锚点管理</a> 中按厂区维护）</label>
+                    <textarea id="cfg-to-addrs" placeholder="a@x.com&#10;b@x.com"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>半成品文件夹路径（双文件夹检测文件夹，附件从此处读取）</label>
+                    <input type="text" id="cfg-semi-folder" placeholder="如 D:\数据\半成品">
+                </div>
+                <div class="form-group">
+                    <label>邮件正文模板（富文本，载入文件时自动填入正文；可设置字体、字号、下划线、超链接等）</label>
+                    <div class="editor-toolbar" id="templateToolbar">
+                        <select id="templateFont" onchange="templateCmd('fontName', this.value)" title="字体">
+                            <option value="">字体</option>
+                            <option value="Microsoft YaHei">微软雅黑</option>
+                            <option value="SimSun">宋体</option>
+                            <option value="SimHei">黑体</option>
+                            <option value="KaiTi">楷体</option>
+                            <option value="FangSong">仿宋</option>
+                            <option value="Arial">Arial</option>
+                            <option value="Times New Roman">Times New Roman</option>
+                        </select>
+                        <select id="templateSize" onchange="templateCmd('fontSize', this.value)" title="字号">
+                            <option value="">字号</option>
+                            <option value="1">很小</option>
+                            <option value="2">小</option>
+                            <option value="3">正常</option>
+                            <option value="4">较大</option>
+                            <option value="5">大</option>
+                            <option value="6">很大</option>
+                            <option value="7">特大</option>
+                        </select>
+                        <button type="button" class="tool-btn" onclick="templateCmd('bold')" title="加粗（Ctrl+B）"><b>B</b></button>
+                        <button type="button" class="tool-btn" onclick="templateCmd('italic')" title="斜体（Ctrl+I）"><i>I</i></button>
+                        <button type="button" class="tool-btn" onclick="templateCmd('underline')" title="下划线（Ctrl+U）"><u>U</u></button>
+                        <button type="button" class="tool-btn" onclick="templateCmd('strikeThrough')" title="删除线"><s>S</s></button>
+                        <input type="color" id="templateColor" value="#333333" title="文字颜色"
+                               onchange="templateCmd('foreColor', this.value)">
+                        <button type="button" class="tool-btn" onclick="templateCmd('justifyLeft')" title="左对齐">⬅</button>
+                        <button type="button" class="tool-btn" onclick="templateCmd('justifyCenter')" title="居中">↔</button>
+                        <button type="button" class="tool-btn" onclick="templateCmd('justifyRight')" title="右对齐">➡</button>
+                        <button type="button" class="tool-btn" onclick="templateCmd('insertUnorderedList')" title="无序列表">• 列表</button>
+                        <button type="button" class="tool-btn" onclick="templateCmd('insertOrderedList')" title="有序列表">1. 列表</button>
+                        <button type="button" class="tool-btn" onclick="templateLink()" title="插入超链接">🔗 链接</button>
+                        <button type="button" class="tool-btn" onclick="templateCmd('removeFormat')" title="清除格式">清格式</button>
+                    </div>
+                    <div id="templateEditor" class="rich-editor template-editor" contenteditable="true"
+                         data-placeholder="请查收附件" spellcheck="false"></div>
+                </div>
+                <div class="form-group">
+                    <label style="font-size:13px;">
+                        <input type="checkbox" id="cfg-no-body-template"> 不使用正文模板（载入文件时不自动填充正文）
+                    </label>
+                </div>
+                <button class="btn btn-success" onclick="saveConfig()">💾 保存配置</button>
+                <button class="btn btn-secondary" onclick="testSmtpLogin()">🔌 测试 SMTP 登录</button>
+                <button class="btn btn-secondary" onclick="loadConfigUI()">🔄 重新读取配置文件</button>
+                <div id="configFilePath" style="font-size:12px;color:#888;margin-top:8px;word-break:break-all;"></div>
+            </div>
+        </details>
+
+        <div class="layout">
+            <div class="card">
+                <div class="card-title-row">
+                    <div class="card-title">📂 选择文件（半成品文件夹）</div>
+                    <div class="card-title-actions">
+                        <button class="btn btn-secondary btn-small" onclick="organizeFiles()">🗂 整理文件</button>
+                    </div>
+                </div>
+                <div class="row" style="margin-bottom:12px;">
+                    <div class="form-group" style="flex:1;">
+                        <label>厂别名称（文件名包含即可，留空显示全部）</label>
+                        <input type="text" id="factoryFilter" placeholder="如 J6-1">
+                    </div>
+                    <div class="form-group" style="flex:0 0 auto; margin-top:18px;">
+                        <button class="btn" onclick="loadFiles()">🔍 查询文件</button>
+                    </div>
+                </div>
+                <div class="row" style="margin-bottom:8px;">
+                    <label style="font-size:12px;color:var(--text-soft);">
+                        <input type="checkbox" id="showSentFiles" onchange="loadFiles()"> 显示已发送文件
+                    </label>
+                </div>
+                <div id="semiFolderHint" class="empty" style="text-align:left;"></div>
+                <div class="file-list" id="fileList"><div class="empty">点击「查询文件」加载半成品文件夹中的 excel 文件</div></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title-row">
+                    <div class="card-title">✉️ 编辑邮件（由服务器发送）</div>
+                    <div class="card-title-actions">
+                        <button class="btn btn-success btn-small" onclick="sendMail()">📤 发送邮件</button>
+                        <button class="btn btn-secondary btn-small" onclick="runSmtpPreflight()">✅ SMTP 预检</button>
+                        <button class="btn btn-secondary btn-small" onclick="clearDraft()">🧹 清空草稿</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>厂区名单（决定收件人/抄送；未选择时使用全局收件人）　<a class="inline-link" href="/manage">管理厂区与通讯录</a></label>
+                    <select id="factorySelect">
+                        <option value="">不使用厂区名单（全局收件人）</option>
+                    </select>
+                </div>
+                <div class="recipients-preview" id="recipientsPreview"></div>
+                <div class="row" style="margin-bottom:8px;">
+                    <label style="font-size:12px;color:var(--text-soft);">
+                        <input type="checkbox" id="cfg-fill-full-info" checked>
+                        收件人/抄送填入完整信息（姓名 厂别 &lt;邮箱&gt;；取消则只填邮箱地址；路径二同步此设置）
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label>邮件主题（载入文件后自动使用文件名，可修改）</label>
+                    <input type="text" id="mailSubject" placeholder="邮件主题">
+                </div>
+                <div class="form-group">
+                    <label>邮件正文（富文本，可删除其中的文件名等任何内容）</label>
+                    <div class="editor-toolbar" id="editorToolbar">
+                        <select id="editorFont" onchange="editorCmd('fontName', this.value)" title="字体">
+                            <option value="">字体</option>
+                            <option value="Microsoft YaHei">微软雅黑</option>
+                            <option value="SimSun">宋体</option>
+                            <option value="SimHei">黑体</option>
+                            <option value="KaiTi">楷体</option>
+                            <option value="FangSong">仿宋</option>
+                            <option value="Arial">Arial</option>
+                            <option value="Times New Roman">Times New Roman</option>
+                        </select>
+                        <select id="editorSize" onchange="editorCmd('fontSize', this.value)" title="字号">
+                            <option value="">字号</option>
+                            <option value="1">很小</option>
+                            <option value="2">小</option>
+                            <option value="3">正常</option>
+                            <option value="4">较大</option>
+                            <option value="5">大</option>
+                            <option value="6">很大</option>
+                            <option value="7">特大</option>
+                        </select>
+                        <button type="button" class="tool-btn" onclick="editorCmd('bold')" title="加粗（Ctrl+B）"><b>B</b></button>
+                        <button type="button" class="tool-btn" onclick="editorCmd('italic')" title="斜体（Ctrl+I）"><i>I</i></button>
+                        <button type="button" class="tool-btn" onclick="editorCmd('underline')" title="下划线（Ctrl+U）"><u>U</u></button>
+                        <button type="button" class="tool-btn" onclick="editorCmd('strikeThrough')" title="删除线"><s>S</s></button>
+                        <input type="color" id="editorColor" value="#333333" title="文字颜色"
+                               onchange="editorCmd('foreColor', this.value)">
+                        <button type="button" class="tool-btn" onclick="editorCmd('justifyLeft')" title="左对齐">⬅</button>
+                        <button type="button" class="tool-btn" onclick="editorCmd('justifyCenter')" title="居中">↔</button>
+                        <button type="button" class="tool-btn" onclick="editorCmd('justifyRight')" title="右对齐">➡</button>
+                        <button type="button" class="tool-btn" onclick="editorCmd('insertUnorderedList')" title="无序列表">• 列表</button>
+                        <button type="button" class="tool-btn" onclick="editorCmd('insertOrderedList')" title="有序列表">1. 列表</button>
+                        <button type="button" class="tool-btn" onclick="editorLink()" title="插入超链接">🔗 链接</button>
+                        <button type="button" class="tool-btn" onclick="editorCmd('removeFormat')" title="清除格式">清格式</button>
+                    </div>
+                    <div id="mailBodyEditor" class="rich-editor" contenteditable="true"
+                         data-placeholder="邮件正文" spellcheck="false"></div>
+                </div>
+                <div class="form-group">
+                    <label>附件（excel 文件，可删除后不带附件发送）</label>
+                    <div class="attachment-box" id="attachmentBox" style="display:none;">
+                        <span id="attachmentName"></span>
+                        <button class="btn btn-danger btn-small" onclick="removeAttachment()">❌ 删除附件</button>
+                    </div>
+                    <div id="attachmentEmpty" class="empty">未添加附件（载入文件时自动带上，可删除）</div>
+                </div>
+                <div id="smtp-result" class="check-list"></div>
+                <div id="statusMessage" class="status"></div>
+            </div>
+        </div>
+
+        <div class="card paths-card">
+            <div class="card-title">🚦 备用发送路径（预置与操作）</div>
+            <div class="paths-note">
+                以下操作复用上方「编辑邮件」中的主题、正文与附件，两条路径互不影响，可分别预检与执行。<br>
+                发送邮件默认使用上方「📤 发送邮件」（SMTP 主路径）；主路径整体失败时可自动降级到路径二。<br>
+                路径一：生成标准 .eml 供手动处理；路径二：Foxmail GUI 自动化（无需 SMTP 授权码），
+                已拆分为独立页面 <a href="/path2">备用发送路径</a>，主页不再探测其窗口与状态。
+            </div>
+
+            <div class="path-panel active" id="panel-path1">
+                <div class="path-notice">
+                    <b>路径一：生成标准 .eml 文件后，可选择投递方式。</b>
+                    「用 SMTP 直接发送」与页面顶部「📤 发送邮件」等价，走同一套 SMTP 配置；<br>
+                    「投递 EML」把下方 EML 放入 Foxmail 发件箱或交给 Foxmail 打开；
+                    「触发 Foxmail 收发」只发送 Foxmail 中<b>已有</b>的待发邮件（F4 不会自动加入 EML）。<br>
+                    若要测试实时推送差异，可交替使用 SMTP 直发与 EML + Foxmail 两条通道。
+                </div>
+                <div class="sub-title">参数预配置</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>EML 输出目录（留空使用程序目录 outbox_eml）</label>
+                        <input type="text" id="p1-eml-dir" placeholder="如 D:\邮件\eml_out">
+                    </div>
+                    <div class="form-group" style="max-width:230px;">
+                        <label>投递方式</label>
+                        <select id="p1-delivery">
+                            <option value="auto">自动（依次尝试）</option>
+                            <option value="outbox_drop">复制到 Foxmail 发件箱目录</option>
+                            <option value="foxmail_cli">调用 Foxmail 命令行打开</option>
+                            <option value="default_app">系统默认程序打开</option>
+                            <option value="manual">仅生成文件（手动处理）</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Foxmail.exe 路径（foxmail_cli 方式使用，可留空自动查找）</label>
+                        <input type="text" id="p1-exe" placeholder="如 C:\Program Files\Foxmail 7.2\Foxmail.exe">
+                    </div>
+                    <div class="form-group">
+                        <label>Foxmail 发件箱目录（outbox_drop 方式使用）</label>
+                        <input type="text" id="p1-outbox" placeholder="如 D:\Foxmail\账号\发件箱">
+                    </div>
+                    <div class="form-group" style="max-width:180px;">
+                        <label>Foxmail 收发快捷键</label>
+                        <select id="p1-key">
+                            <option value="F4">F4</option>
+                            <option value="F5">F5</option>
+                            <option value="ctrl+enter">Ctrl+Enter</option>
+                            <option value="enter">Enter</option>
+                            <option value="none">不发送按键</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <button type="button" class="btn btn-success" onclick="savePaths()">💾 保存路径配置</button>
+                    <button type="button" class="btn" onclick="runPreflight('path1')">✅ 预检</button>
+                    <button type="button" class="btn" onclick="path1Prepare()">📝 生成 EML</button>
+                    <button type="button" class="btn btn-warning" onclick="path1SmtpSend()">📤 用 SMTP 直接发送</button>
+                    <button type="button" class="btn btn-primary" onclick="path1Deliver()">📥 投递 EML</button>
+                    <button type="button" class="btn btn-secondary" onclick="path1Trigger()">⚡ 触发 Foxmail 收发</button>
+                    <button type="button" class="btn btn-secondary" onclick="loadEmlList()">🔄 刷新列表</button>
+                    <a class="btn btn-secondary" href="/path2">🧭 备用发送路径（独立页面）</a>
+                </div>
+                <div id="p1-result" class="check-list"></div>
+                <div class="sub-title">已生成的 EML</div>
+                <div class="file-list" id="p1-list"><div class="empty">暂无 EML，点击「生成 EML」创建</div></div>
+                <pre class="log" id="p1-log">尚未执行操作</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentAttachment = '';  // 当前附件文件名（服务器半成品文件夹内）
+        let lastEml = '';            // 路径一最近选用/生成的 EML
+
+        function showStatus(message, type) {
+            const el = document.getElementById('statusMessage');
+            el.textContent = message;
+            el.className = 'status ' + (type || 'info');
+        }
+
+        async function api(url, options) {
+            const response = await fetch(url, options);
+            const data = await response.json();
+            return data;
+        }
+
+        async function postJson(url, payload) {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload || {})
+            });
+            return await response.json();
+        }
+
+        async function exitApp() {
+            if (!confirm('确定退出邮件发送工具？退出后需要重新启动程序。')) return;
+            try {
+                const data = await postJson('/api/desktop/control', { action: 'exit' });
+                if (data.success) {
+                    showStatus('程序正在退出，可关闭此页面。', 'success');
+                    setTimeout(function () {
+                        document.body.innerHTML =
+                            '<div style="padding:80px 20px;text-align:center;font-size:16px;">' +
+                            '✅ 邮件发送工具已退出，可关闭此页面。</div>';
+                    }, 1500);
+                } else {
+                    showStatus('退出失败：' + (data.message || '未知错误'), 'error');
+                }
+            } catch (e) {
+                showStatus('退出请求失败：' + e, 'error');
+            }
+        }
+
+        function esc(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function val(id) {
+            const el = document.getElementById(id);
+            return el ? el.value.trim() : '';
+        }
+
+        function checked(id) {
+            const el = document.getElementById(id);
+            return !!(el && el.checked);
+        }
+
+        function editorText() {
+            const editor = document.getElementById('mailBodyEditor');
+            return editor ? (editor.innerText || '').replace(/ /g, ' ') : '';
+        }
+
+        function getDraft() {
+            return {
+                subject: val('mailSubject'),
+                body: editorText(),
+                body_html: document.getElementById('mailBodyEditor').innerHTML,
+                attachment: currentAttachment,
+                factory: val('factorySelect')
+            };
+        }
+
+        function templateTextToHtml(text) {
+            // 兼容旧配置中的纯文本模板：转义后保留换行
+            return esc(text || '').replace(/\r?\n/g, '<br>');
+        }
+
+        function setTemplateFromConfig(value) {
+            const editor = document.getElementById('templateEditor');
+            if (!editor) return;
+            const raw = String(value || '');
+            const looksLikeHtml = /<(?:p|div|br|span|font|b|i|u|s|strong|em|ul|ol|li|a)\b/i.test(raw);
+            editor.innerHTML = looksLikeHtml ? raw : templateTextToHtml(raw);
+        }
+
+        function templateEditorHtml() {
+            const editor = document.getElementById('templateEditor');
+            return editor ? editor.innerHTML.trim() : '';
+        }
+
+        function richCmd(editorId, command, value) {
+            const editor = document.getElementById(editorId);
+            if (!editor) return;
+            editor.focus();
+            if (command === 'fontSize') {
+                // 浏览器仅识别 1-7 级字号，Foxmail 撰写窗口可直接识别
+                document.execCommand('fontSize', false, String(value || '3'));
+                return;
+            }
+            document.execCommand(command, false, value === undefined ? null : value);
+        }
+
+        function editorCmd(command, value) {
+            richCmd('mailBodyEditor', command, value);
+        }
+
+        function templateCmd(command, value) {
+            richCmd('templateEditor', command, value);
+        }
+
+        function richLink(editorId) {
+            const url = window.prompt('请输入链接地址（如 https://example.com）', 'https://');
+            if (!url || url === 'https://') return;
+            const editor = document.getElementById(editorId);
+            if (!editor) return;
+            editor.focus();
+            const selection = window.getSelection();
+            if (!selection || !String(selection).length) {
+                document.execCommand('insertHTML', false,
+                    '<a href="' + esc(url) + '">' + esc(url) + '</a>');
+            } else {
+                document.execCommand('createLink', false, url);
+            }
+        }
+
+        function editorLink() {
+            richLink('mailBodyEditor');
+        }
+
+        function templateLink() {
+            richLink('templateEditor');
+        }
+
+        function applyTheme(theme) {
+            const dark = theme === 'dark';
+            if (dark) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+            }
+            const button = document.getElementById('themeToggle');
+            if (button) button.textContent = dark ? '☀️ 白天模式' : '🌙 黑夜模式';
+        }
+
+        function toggleTheme() {
+            const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const next = dark ? 'light' : 'dark';
+            applyTheme(next);
+            try { localStorage.setItem('mail-theme', next); } catch (e) { /* 隐私模式忽略 */ }
+        }
+
+        function initTheme() {
+            let theme = '';
+            try { theme = localStorage.getItem('mail-theme') || ''; } catch (e) { /* ignore */ }
+            if (theme !== 'dark' && theme !== 'light') {
+                const media = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+                theme = (media && media.matches) ? 'dark' : 'light';
+            }
+            applyTheme(theme);
+        }
+
+        function showLog(id, content) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+        }
+
+        function logLines(lines) {
+            return (lines || []).join('\n');
+        }
+
+        function renderChecks(containerId, checks) {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+            if (!checks || !checks.length) {
+                el.innerHTML = '<div class="empty">没有校验项</div>';
+                return;
+            }
+            el.innerHTML = checks.map(item => {
+                const status = item.status || 'warn';
+                const label = status === 'pass' ? '通过' : (status === 'fail' ? '失败' : '提醒');
+                const prefix = item.path ? esc(item.path) + ' · ' : '';
+                return `<div class="check-item">
+                    <span class="badge ${status}">${label}</span>
+                    <div><b>${prefix}${esc(item.name)}</b>：${esc(item.detail)}
+                    ${item.hint ? `<div class="hint">${esc(item.hint)}</div>` : ''}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function applyPathsConfig(paths) {
+            const p1 = (paths && paths.path1) || {};
+            document.getElementById('p1-eml-dir').value = p1.eml_dir || '';
+            document.getElementById('p1-delivery').value = p1.delivery || 'auto';
+            document.getElementById('p1-exe').value = p1.foxmail_exe || '';
+            document.getElementById('p1-outbox').value = p1.outbox_dir || '';
+            document.getElementById('p1-key').value = p1.trigger_key || 'F4';
+        }
+
+        async function loadFactoryOptions() {
+            try {
+                const data = await api('/api/contacts');
+                const factories = (data.factories || []).map(function (factory) {
+                    return {
+                        name: factory.name || '',
+                        to_count: (factory.recipients || []).length,
+                        cc_count: (factory.cc || []).length
+                    };
+                });
+                refreshFactoryOptions(factories);
+            } catch (e) {
+                // 保持当前选项；路径二状态由独立页面按需加载，主页不主动探测
+            }
+        }
+
+        function showConfigWarning(errorText, backupPath) {
+            const el = document.getElementById('configWarning');
+            if (!el) return;
+            let text = '';
+            if (errorText) {
+                text = '⚠️ 配置文件读取异常：' + errorText;
+            } else if (backupPath) {
+                text = '⚠️ 检测到配置文件曾被修复备份：' + backupPath;
+            }
+            if (text) {
+                el.textContent = text + '\n建议核对上方配置后点击「保存配置」，保存成功即可清除该提示。';
+                el.classList.add('show');
+            } else {
+                el.textContent = '';
+                el.classList.remove('show');
+            }
+        }
+
+        async function loadConfigUI() {
+            try {
+                const data = await api('/api/config');
+                if (!data.success) return;
+                const c = data.config;
+                document.getElementById('version-text').textContent = 'v' + (data.version || '1.2');
+                document.getElementById('cfg-smtp-server').value = c.smtp_server || '';
+                document.getElementById('cfg-smtp-port').value = c.smtp_port || 465;
+                document.getElementById('cfg-smtp-ssl').checked = !!c.smtp_ssl;
+                document.getElementById('cfg-smtp-starttls').checked = !!c.smtp_starttls;
+                document.getElementById('cfg-smtp-user').value = c.smtp_user || '';
+                document.getElementById('cfg-smtp-password').value = c.smtp_password || '';
+                document.getElementById('cfg-from-addr').value = c.from_addr || '';
+                document.getElementById('cfg-smtp-timeout').value = c.smtp_timeout || 30;
+                document.getElementById('cfg-foxmail-sync').checked = c.foxmail_sync !== false;
+                document.getElementById('cfg-imap-host').value = c.foxmail_imap_host || '';
+                document.getElementById('cfg-imap-port').value = c.foxmail_imap_port || 993;
+                document.getElementById('cfg-imap-folder').value = c.foxmail_imap_folder || '';
+                document.getElementById('cfg-to-addrs').value = (c.to_addrs || []).join('\n');
+                document.getElementById('cfg-semi-folder').value = c.semi_folder || '';
+                setTemplateFromConfig(c.body_template);
+                document.getElementById('cfg-no-body-template').checked = !!c.disable_body_template;
+                document.getElementById('cfg-fill-full-info').checked = c.fill_full_info !== false;
+                applyPathsConfig(c.paths || {});
+                const pathEl = document.getElementById('configFilePath');
+                if (pathEl) {
+                    pathEl.textContent = '配置文件：' + (data.config_file || '(未知)') +
+                        '　手工修改后点「🔄 重新读取配置文件」即可生效';
+                }
+                showConfigWarning(data.config_error, data.config_backup);
+                loadEmlList();
+                loadFactoryOptions();
+            } catch (e) {
+                showStatus('❌ 无法连接服务器（请确认邮件发送工具已启动，端口 5100）', 'error');
+            }
+        }
+
+        function refreshFactoryOptions(factories) {
+            const select = document.getElementById('factorySelect');
+            if (!select) return;
+            const current = select.value;
+            const options = ['<option value="">不使用厂区名单（全局收件人）</option>'];
+            (factories || []).forEach(function (factory) {
+                const name = factory.name || '';
+                const toCount = factory.to_count == null ? '' : factory.to_count;
+                const ccCount = factory.cc_count == null ? '' : factory.cc_count;
+                const suffix = toCount === '' ? '' : '（收件 ' + toCount + ' / 抄送 ' + ccCount + '）';
+                options.push('<option value="' + esc(name) + '">' + esc(name) + esc(suffix) + '</option>');
+            });
+            select.innerHTML = options.join('');
+            const exists = Array.prototype.some.call(select.options, function (option) {
+                return option.value === current;
+            });
+            if (exists) select.value = current;
+            refreshRecipientsPreview();
+        }
+
+        async function refreshRecipientsPreview() {
+            const el = document.getElementById('recipientsPreview');
+            if (!el) return;
+            const factory = val('factorySelect');
+            const file = currentAttachment || '';
+            try {
+                const data = await api('/api/contacts/resolve?factory=' + encodeURIComponent(factory) +
+                    (file ? '&file=' + encodeURIComponent(file) : ''));
+                if (!data.success) {
+                    el.textContent = '收件人/抄送读取失败';
+                    return;
+                }
+                const fullInfo = checked('cfg-fill-full-info');
+                const toItems = fullInfo ? (data.to_entries || data.to || []) : (data.to || []);
+                const ccItems = fullInfo ? (data.cc_entries || data.cc || []) : (data.cc || []);
+                const toText = toItems.length ? toItems.join('、') : '未配置';
+                const ccText = ccItems.length ? ccItems.join('、') : '无';
+                let source = data.source === 'factory' ? ('厂区：' + data.factory)
+                    : (data.source === 'global' ? '全局收件人' : '未配置');
+                if (data.type_routed && data.recipient_factory) {
+                    source += ' → 按文件类型改用名单：' + data.recipient_factory;
+                }
+                el.textContent = `收件人（${(data.to || []).length}）：${toText}　抄送（${(data.cc || []).length}）：${ccText}　【${source}】`;
+            } catch (e) {
+                el.textContent = '收件人/抄送读取失败';
+            }
+        }
+
+        async function saveConfig() {
+            const body = {
+                smtp_server: document.getElementById('cfg-smtp-server').value.trim(),
+                smtp_port: parseInt(document.getElementById('cfg-smtp-port').value || '465'),
+                smtp_ssl: document.getElementById('cfg-smtp-ssl').checked,
+                smtp_starttls: document.getElementById('cfg-smtp-starttls').checked,
+                smtp_timeout: parseFloat(document.getElementById('cfg-smtp-timeout').value || '30'),
+                smtp_user: document.getElementById('cfg-smtp-user').value.trim(),
+                smtp_password: document.getElementById('cfg-smtp-password').value,
+                from_addr: document.getElementById('cfg-from-addr').value.trim(),
+                foxmail_sync: checked('cfg-foxmail-sync'),
+                foxmail_imap_host: document.getElementById('cfg-imap-host').value.trim(),
+                foxmail_imap_port: parseInt(document.getElementById('cfg-imap-port').value || '993'),
+                foxmail_imap_folder: document.getElementById('cfg-imap-folder').value.trim(),
+                to_addrs: document.getElementById('cfg-to-addrs').value.split('\n')
+                    .map(s => s.trim()).filter(s => s),
+                semi_folder: document.getElementById('cfg-semi-folder').value.trim(),
+                body_template: templateEditorHtml(),
+                disable_body_template: document.getElementById('cfg-no-body-template').checked,
+                fill_full_info: checked('cfg-fill-full-info'),
+            };
+            try {
+                const data = await api('/api/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                if (data.success) {
+                    showStatus('✅ 配置已保存', 'success');
+                    showConfigWarning('', '');
+                    const pwdEl = document.getElementById('cfg-smtp-password');
+                    if (pwdEl && data.config) pwdEl.value = data.config.smtp_password || '';
+                    refreshRecipientsPreview();
+                } else {
+                    showStatus('❌ ' + (data.message || '保存失败'), 'error');
+                }
+            } catch (e) {
+                showStatus('❌ 保存失败，请检查服务器连接', 'error');
+            }
+        }
+
+        async function testSmtpLogin() {
+            const body = {
+                smtp_server: document.getElementById('cfg-smtp-server').value.trim(),
+                smtp_port: parseInt(document.getElementById('cfg-smtp-port').value || '465'),
+                smtp_ssl: document.getElementById('cfg-smtp-ssl').checked,
+                smtp_starttls: document.getElementById('cfg-smtp-starttls').checked,
+                smtp_timeout: parseFloat(document.getElementById('cfg-smtp-timeout').value || '30'),
+                smtp_user: document.getElementById('cfg-smtp-user').value.trim(),
+                smtp_password: document.getElementById('cfg-smtp-password').value,
+                from_addr: document.getElementById('cfg-from-addr').value.trim(),
+            };
+            showStatus('正在测试 SMTP 连接与登录（不会发送邮件）…', 'info');
+            try {
+                const data = await postJson('/api/smtp/test_login', body);
+                showStatus((data.success ? '✅ ' : '❌ ') + (data.message || '未知结果'),
+                    data.success ? 'success' : 'error');
+            } catch (e) {
+                showStatus('❌ 测试请求失败：' + e, 'error');
+            }
+        }
+
+        async function loadFiles() {
+            const factory = document.getElementById('factoryFilter').value.trim();
+            try {
+                const data = await api('/api/files?factory=' + encodeURIComponent(factory));
+                const list = document.getElementById('fileList');
+                const hint = document.getElementById('semiFolderHint');
+                if (data.factories) refreshFactoryOptions(data.factories);
+                const allFiles = data.files || [];
+                const sentCount = allFiles.filter(function (f) { return f.already_sent; }).length;
+                const showSent = checked('showSentFiles');
+                const visible = showSent
+                    ? allFiles
+                    : allFiles.filter(function (f) { return !f.already_sent; });
+                if (!allFiles.length) {
+                    list.innerHTML = '<div class="empty">未找到文件（厂别过滤或半成品文件夹配置问题）</div>';
+                } else if (!visible.length) {
+                    list.innerHTML = '<div class="empty">全部文件均已发送，可勾选「显示已发送文件」查看</div>';
+                } else {
+                    list.innerHTML = visible.map(function (f) {
+                        const safeName = esc(f.name);
+                        const encodedName = encodeURIComponent(f.name).replace(/'/g, '%27');
+                        const encodedFactory = encodeURIComponent(f.matched_factory || '').replace(/'/g, '%27');
+                        const factoryTag = f.matched_factory
+                            ? `<span class="badge pass" style="margin-left:6px;">${esc(f.matched_factory)}</span>` : '';
+                        const typeTag = f.file_type_label
+                            ? `<span class="badge ${f.file_type === 'ipqc' ? 'warn' : 'sent'}" style="margin-left:6px;">${esc(f.file_type_label)}</span>` : '';
+                        const sentTag = f.already_sent
+                            ? '<span class="badge sent" style="margin-left:6px;">已发送</span>' : '';
+                        return `<div class="file-item">
+                            <div>
+                                <div class="name">${safeName}${typeTag}${factoryTag}${sentTag}</div>
+                                <div class="meta">${esc(f.mtime)} · ${(f.size / 1024).toFixed(1)} KB</div>
+                            </div>
+                            <button class="btn btn-small" onclick="loadDraftFromList('${encodedName}','${encodedFactory}')">📧 载入邮件</button>
+                        </div>`;
+                    }).join('');
+                }
+                hint.textContent = (data.semi_folder ? ('半成品文件夹：' + data.semi_folder) : '⚠️ 未配置半成品文件夹（请在配置中填写）') +
+                    (sentCount ? '　已发送 ' + sentCount + ' 个（默认隐藏）' : '');
+            } catch (e) {
+                showStatus('❌ 加载文件失败，请检查服务器连接', 'error');
+            }
+        }
+
+        async function organizeFiles() {
+            if (!confirm('将把半成品文件夹中的文件归入今天日期文件夹；\n更早日期的文件夹会迁入以月份命名的文件夹。\n确定整理？')) {
+                return;
+            }
+            showStatus('⏳ 正在整理文件…', 'info');
+            try {
+                const data = await postJson('/api/files/organize', {});
+                if (data.success) {
+                    currentAttachment = '';
+                    renderAttachment();
+                    showStatus('✅ ' + (data.message || '整理完成'), 'success');
+                    await loadFiles();
+                } else {
+                    showStatus('❌ ' + (data.message || '整理失败'), 'error');
+                }
+            } catch (e) {
+                showStatus('❌ 整理请求失败：' + e, 'error');
+            }
+        }
+
+        function loadDraftFromList(encodedName, encodedFactory) {
+            loadDraft(decodeURIComponent(encodedName), decodeURIComponent(encodedFactory || ''));
+        }
+
+        function autoMatchFactory(name) {
+            const select = document.getElementById('factorySelect');
+            if (!select) return '';
+            let matched = '';
+            Array.prototype.forEach.call(select.options, function (option) {
+                const value = option.value;
+                if (!value) return;
+                if (name.toUpperCase().indexOf(value.toUpperCase()) >= 0 && value.length > matched.length) {
+                    matched = value;
+                }
+            });
+            return matched;
+        }
+
+        async function loadDraft(name, matchedFactory) {
+            // 载入草稿：主题=文件名；正文仅在未禁用模板时填入模板（不再自动写入文件名）
+            const disableTemplate = checked('cfg-no-body-template');
+            const templateEl = document.getElementById('templateEditor');
+            const templateHtml = (disableTemplate || !templateEl)
+                ? '' : templateEl.innerHTML.trim()
+                    .replace(/\{filename\}/g, '').trim();
+            document.getElementById('mailSubject').value = name;
+            const editor = document.getElementById('mailBodyEditor');
+            if (editor && !disableTemplate) {
+                editor.innerHTML = templateHtml;
+            }
+            currentAttachment = name;
+            const factory = matchedFactory || autoMatchFactory(name);
+            const select = document.getElementById('factorySelect');
+            if (factory && select) {
+                const exists = Array.prototype.some.call(select.options, function (option) {
+                    return option.value === factory;
+                });
+                if (exists) select.value = factory;
+            }
+            renderAttachment();
+            refreshRecipientsPreview();
+            showStatus('📋 已载入草稿' + (factory ? '（厂区：' + factory + '）' : '') +
+                '，可编辑主题/正文、删除附件后发送', 'info');
+        }
+
+        function renderAttachment() {
+            const box = document.getElementById('attachmentBox');
+            const empty = document.getElementById('attachmentEmpty');
+            if (currentAttachment) {
+                document.getElementById('attachmentName').textContent = '📎 ' + currentAttachment;
+                box.style.display = 'flex';
+                empty.style.display = 'none';
+            } else {
+                box.style.display = 'none';
+                empty.style.display = 'block';
+            }
+        }
+
+        function removeAttachment() {
+            currentAttachment = '';
+            renderAttachment();
+            showStatus('已删除附件（可继续发送纯文字邮件）', 'info');
+        }
+
+        function clearDraft() {
+            document.getElementById('mailSubject').value = '';
+            const editor = document.getElementById('mailBodyEditor');
+            if (editor) editor.innerHTML = '';
+            removeAttachment();
+            showStatus('草稿已清空', 'info');
+        }
+
+        function failureText(failed) {
+            return (failed || []).map(function (item) {
+                return (item.email || '') + '（' + (item.message_cn || item.category || '失败') + '）';
+            }).join('；');
+        }
+
+        // 异步退信监控：发送成功后轮询服务端记录，发现退信时明确提示邮箱与原因。
+        const bouncePollTimers = {};
+
+        function pollBounceStatus(sentId) {
+            if (!sentId || bouncePollTimers[sentId]) return;
+            let attempts = 0;
+            const maxAttempts = 20; // 每 30 秒一次，最多约 10 分钟
+            const timer = setInterval(async function () {
+                attempts += 1;
+                let data = null;
+                try {
+                    data = await api('/api/sent/status?sent_id=' + encodeURIComponent(sentId));
+                } catch (e) {
+                    data = null;
+                }
+                if (data && data.success !== false) {
+                    const failures = data.failures || [];
+                    if (failures.length) {
+                        clearInterval(timer);
+                        delete bouncePollTimers[sentId];
+                        const detail = failures.map(function (item) {
+                            let reason = item.message_cn || item.category || '退信';
+                            if (item.reason && item.reason !== reason && reason.indexOf(item.reason) < 0) {
+                                reason += '：' + item.reason;
+                            }
+                            return (item.email || '') + '（' + reason + '）';
+                        }).join('；');
+                        const statusText = data.status === 'failed' ? '全部收件人被退回' : '部分收件人被退回';
+                        showStatus('⚠️ 收到退信（' + statusText + '）：' + detail, 'error');
+                        await loadFiles();
+                        return;
+                    }
+                    if (!data.monitoring && attempts >= 2) {
+                        clearInterval(timer);
+                        delete bouncePollTimers[sentId];
+                        return;
+                    }
+                }
+                if (attempts >= maxAttempts) {
+                    clearInterval(timer);
+                    delete bouncePollTimers[sentId];
+                }
+            }, 30000);
+            bouncePollTimers[sentId] = timer;
+        }
+
+        async function sendMail() {
+            const draft = getDraft();
+            const body = (draft.body || '').trim();
+            if (!draft.subject && !body && !draft.attachment) {
+                showStatus('❌ 邮件内容为空，请先载入文件或填写主题/正文', 'error');
+                return { success: false, message: '邮件内容为空，请先载入文件或填写主题/正文' };
+            }
+            showStatus('⏳ 正在通过服务器发送邮件...', 'info');
+            try {
+                const data = await api('/api/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(draft)
+                });
+                if (data.success) {
+                    const modeText = data.mode === 'path2_fallback'
+                        ? '（主路径失败，已自动改用路径二 · Foxmail）'
+                        : (data.mode === 'path2_gui' ? '（路径二 · Foxmail）' : '（主路径 · SMTP）');
+                    const resultIcon = data.status === 'partial' ? '⚠️ ' : '✅ ';
+                    let text = resultIcon + (data.message || (data.status === 'partial' ? '部分收件人未送达' : '发送成功')) +
+                        '（收件人 ' + (data.to_addrs || []).length +
+                        ' / 抄送 ' + (data.cc_addrs || []).length + '）' + modeText;
+                    if (data.status === 'partial' && (data.failed_recipients || []).length) {
+                        text += '；失败收件人：' + failureText(data.failed_recipients);
+                    }
+                    if (data.foxmail_sync && data.foxmail_sync.attempted) {
+                        text += data.foxmail_sync.success
+                            ? '；已同步到 Foxmail 已发送'
+                            : '；Foxmail 已发送同步失败：' + (data.foxmail_sync.message || '未知原因');
+                    }
+                    showStatus(text, 'success');
+                    if (data.sent_id) pollBounceStatus(data.sent_id);
+                    await loadFiles();
+                } else {
+                    let text = '❌ ' + (data.message || '发送失败');
+                    if (data.primary_error) text += '；主路径失败原因：' + data.primary_error;
+                    if ((data.failed_recipients || []).length) {
+                        text += '；失败收件人：' + failureText(data.failed_recipients);
+                    }
+                    showStatus(text, 'error');
+                }
+                return data;
+            } catch (e) {
+                showStatus('❌ 发送失败，请检查服务器连接', 'error');
+                return { success: false, message: '发送失败，请检查服务器连接' };
+            }
+        }
+
+        function suggestEncryption(portId, sslId, starttlsId) {
+            const port = parseInt(val(portId) || '0', 10);
+            const sslEl = document.getElementById(sslId);
+            const tlsEl = document.getElementById(starttlsId);
+            if (!sslEl || !tlsEl) return;
+            if (port === 465) {
+                sslEl.checked = true;
+                tlsEl.checked = false;
+            } else if (port === 587) {
+                sslEl.checked = false;
+                tlsEl.checked = true;
+            } else if (port === 25) {
+                sslEl.checked = false;
+                tlsEl.checked = false;
+            }
+        }
+
+        async function runSmtpPreflight() {
+            const el = document.getElementById('smtp-result');
+            if (el) el.innerHTML = '<div class="empty">⏳ 正在预检当前 SMTP 表单（无需先保存）...</div>';
+            const payload = {
+                path: 'smtp',
+                smtp: {
+                    smtp_server: val('cfg-smtp-server'),
+                    smtp_port: parseInt(val('cfg-smtp-port') || '465', 10),
+                    smtp_ssl: checked('cfg-smtp-ssl'),
+                    smtp_starttls: checked('cfg-smtp-starttls'),
+                    smtp_timeout: parseFloat(val('cfg-smtp-timeout') || '30'),
+                    smtp_user: val('cfg-smtp-user'),
+                    smtp_password: document.getElementById('cfg-smtp-password').value,
+                    from_addr: val('cfg-from-addr')
+                },
+                factory: val('factorySelect')
+            };
+            try {
+                const data = await postJson('/api/paths/preflight', payload);
+                const checks = (data.results && data.results.smtp && data.results.smtp.checks) || [];
+                renderChecks('smtp-result', checks);
+            } catch (e) {
+                if (el) el.innerHTML = '<div class="empty">❌ SMTP 预检请求失败：' + esc(e) + '</div>';
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // 三条路径：配置保存 / 预检 / 操作
+        // ------------------------------------------------------------------
+        function buildPathsPayload() {
+            return {
+                path1: {
+                    eml_dir: val('p1-eml-dir'),
+                    delivery: val('p1-delivery') || 'auto',
+                    foxmail_exe: val('p1-exe'),
+                    outbox_dir: val('p1-outbox'),
+                    trigger_key: val('p1-key') || 'F4'
+                }
+            };
+        }
+
+        async function savePaths() {
+            const paths = buildPathsPayload();
+            try {
+                const data = await postJson('/api/config', { paths: paths });
+                if (data.success) {
+                    showStatus('✅ 路径配置已保存', 'success');
+                    showConfigWarning('', '');
+                    applyPathsConfig((data.config || {}).paths || paths);
+                } else {
+                    showStatus('❌ ' + (data.message || '保存失败'), 'error');
+                }
+            } catch (e) {
+                showStatus('❌ 保存失败，请检查服务器连接', 'error');
+            }
+        }
+
+        async function runPreflight(path) {
+            const logId = path === 'path1' ? 'p1-log' : 'p2-log';
+            const resultId = path === 'path1' ? 'p1-result' : 'p2-result';
+            showLog(logId, '⏳ 正在预检...');
+            try {
+                const data = await postJson('/api/paths/preflight', {
+                    path: path,
+                    deep: path === 'path1',
+                    factory: val('factorySelect'),
+                    paths: buildPathsPayload()
+                });
+                const checks = (data.results && data.results[path] && data.results[path].checks) || data.checks || [];
+                renderChecks(resultId, checks);
+                const summary = data.summary || {};
+                showLog(logId, `预检完成：通过 ${summary.pass || 0} / 提醒 ${summary.warn || 0} / 失败 ${summary.fail || 0}`);
+                if (path === 'path1') loadEmlList();
+            } catch (e) {
+                showLog(logId, '❌ 预检请求失败：' + e);
+            }
+        }
+
+        function renderEmlList(files) {
+            const list = document.getElementById('p1-list');
+            if (!list) return;
+            if (!files || !files.length) {
+                list.innerHTML = '<div class="empty">暂无 EML，点击「生成 EML」创建</div>';
+                return;
+            }
+            list.innerHTML = files.map(function (file) {
+                const encoded = encodeURIComponent(file.name).replace(/'/g, '%27');
+                return `<div class="file-item">
+                    <div>
+                        <div class="name">${esc(file.name)}</div>
+                        <div class="meta">${esc(file.mtime)} · ${(file.size / 1024).toFixed(1)} KB</div>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-small btn-secondary" onclick="path1Select(decodeURIComponent('${encoded}'))">选用</button>
+                        <button class="btn btn-small btn-primary" onclick="path1Deliver(decodeURIComponent('${encoded}'))">投递</button>
+                        <button class="btn btn-small btn-success" onclick="path1Open(decodeURIComponent('${encoded}'))">打开</button>
+                        <button class="btn btn-small btn-secondary" onclick="path1Verify(decodeURIComponent('${encoded}'))">校验</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        async function loadEmlList() {
+            try {
+                const data = await api('/api/path1/list');
+                if (!data.success) {
+                    showLog('p1-log', data.message || '加载失败');
+                    return;
+                }
+                renderEmlList(data.files || []);
+                showLog('p1-log', 'EML 目录：' + (data.eml_dir || '') + '\n共 ' + (data.files || []).length + ' 个文件');
+            } catch (e) {
+                showLog('p1-log', '❌ 加载 EML 列表失败');
+            }
+        }
+
+        async function path1Prepare() {
+            const draft = getDraft();
+            if (!draft.subject && !(draft.body || '').trim() && !draft.attachment) {
+                showLog('p1-log', '❌ 主题、正文、附件均为空，无法生成 EML。请先载入文件或填写主题/正文。');
+                return;
+            }
+            showLog('p1-log', '⏳ 正在生成 EML...');
+            try {
+                const data = await postJson('/api/path1/prepare', draft);
+                if (!data.success) {
+                    showLog('p1-log', '❌ ' + (data.message || '生成失败'));
+                    return;
+                }
+                lastEml = data.filename;
+                const verify = data.verify || {};
+                const attachments = (verify.attachments || []).map(function (item) {
+                    return item.filename + ' (' + item.content_type + ')';
+                }).join('、');
+                showLog('p1-log',
+                    '✅ 已生成：' + data.path + '\n' +
+                    '大小：' + data.size + ' 字节\n' +
+                    '校验：' + (verify.valid ? '通过' : '存在问题：' + (verify.issues || []).join('；')) + '\n' +
+                    '附件：' + (attachments || '无'));
+                loadEmlList();
+            } catch (e) {
+                showLog('p1-log', '❌ 生成请求失败：' + e);
+            }
+        }
+
+        async function path1Verify(name) {
+            const eml = name || lastEml;
+            if (!eml) {
+                showLog('p1-log', '请先生成一个 EML');
+                return;
+            }
+            showLog('p1-log', '⏳ 正在校验：' + eml);
+            try {
+                const data = await postJson('/api/path1/verify', { eml: eml });
+                if (!data.success) {
+                    showLog('p1-log', '❌ ' + (data.message || '校验失败'));
+                    return;
+                }
+                const verify = data.verify || {};
+                const attachments = (verify.attachments || []).map(function (item) {
+                    return item.filename + ' (' + item.content_type + ')';
+                }).join('、');
+                showLog('p1-log',
+                    '📄 ' + data.path + '\n' +
+                    '大小：' + (verify.size || 0) + ' 字节\n' +
+                    '校验：' + (verify.valid ? '通过' : '存在问题：' + (verify.issues || []).join('；')) + '\n' +
+                    '附件：' + (attachments || '无'));
+            } catch (e) {
+                showLog('p1-log', '❌ 校验请求失败：' + e);
+            }
+        }
+
+        async function path1Open(name) {
+            try {
+                const data = await postJson('/api/path1/open', { eml: name || lastEml });
+                showLog('p1-log', (data.success ? '✅ ' : '❌ ') + (data.message || ''));
+            } catch (e) {
+                showLog('p1-log', '❌ 打开请求失败：' + e);
+            }
+        }
+
+        function path1Select(name) {
+            lastEml = name || '';
+            showLog('p1-log', '已选用 EML：' + (lastEml || '（无）'));
+        }
+
+        async function path1SmtpSend() {
+            showLog('p1-log', '⏳ 正在按页面 SMTP 配置直接发送上方草稿...');
+            const data = await sendMail();
+            if (!data) return;
+            let text = (data.success ? '✅ ' : '❌ ') + (data.message || '');
+            if (data.to_addrs) text += '\n收件人：' + data.to_addrs.join('、');
+            if (data.cc_addrs && data.cc_addrs.length) text += '\n抄送：' + data.cc_addrs.join('、');
+            if (data.mode) text += '\n发送通道：' + data.mode;
+            showLog('p1-log', text);
+        }
+
+        async function path1Deliver(name, force) {
+            const eml = name || lastEml;
+            if (!eml) {
+                showLog('p1-log', '请先生成或选用一个 EML');
+                return;
+            }
+            showLog('p1-log', '⏳ 正在投递：' + eml);
+            try {
+                const payload = { eml: eml, force: !!force };
+                const mode = val('p1-delivery');
+                if (mode) payload.mode = mode;
+                const data = await postJson('/api/path1/deliver', payload);
+                if (data.needs_confirm) {
+                    const ok = window.confirm((data.message || '发件箱目录已存在同名文件') +
+                        '\n\n是否仍然投递一份副本？');
+                    if (ok) return path1Deliver(eml, true);
+                    showLog('p1-log', '已取消投递：' + (data.message || ''));
+                    return;
+                }
+                let text = (data.success ? '✅ ' : '❌ ') + (data.message || '');
+                if (data.mode) text += '\n投递方式：' + data.mode;
+                if (data.path) text += '\n目标：' + data.path;
+                if (data.hint) text += '\n提示：' + data.hint;
+                showLog('p1-log', text);
+            } catch (e) {
+                showLog('p1-log', '❌ 投递请求失败：' + e);
+            }
+        }
+
+        async function path1Trigger() {
+            showLog('p1-log', '⏳ 正在向 Foxmail 发送触发按键...');
+            try {
+                const key = val('p1-key');
+                const data = await postJson('/api/path1/trigger', key ? { keys: key } : {});
+                let text = (data.success ? '✅ ' : '❌ ') + (data.message || '');
+                if (data.window) text += '\n窗口：' + data.window.title;
+                if (data.hint) text += '\n提示：' + data.hint;
+                text += '\n说明：触发收发只处理 Foxmail 中已有的待发邮件；' +
+                    'EML 未被加入 Foxmail 发件箱时，本操作不会产生新邮件。';
+                showLog('p1-log', text);
+            } catch (e) {
+                showLog('p1-log', '❌ 触发请求失败：' + e);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            initTheme();
+            const factorySelect = document.getElementById('factorySelect');
+            if (factorySelect) {
+                factorySelect.addEventListener('change', refreshRecipientsPreview);
+            }
+            const fillInfoToggle = document.getElementById('cfg-fill-full-info');
+            if (fillInfoToggle) {
+                fillInfoToggle.addEventListener('change', refreshRecipientsPreview);
+            }
+            const cfgPort = document.getElementById('cfg-smtp-port');
+            if (cfgPort) {
+                cfgPort.addEventListener('change', function () {
+                    suggestEncryption('cfg-smtp-port', 'cfg-smtp-ssl', 'cfg-smtp-starttls');
+                });
+            }
+            // 路径二状态/窗口探测已迁移到独立页面 /path2，主页不做轮询与探测
+            loadConfigUI();
+            renderAttachment();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>锚点管理 · 厂区名单与通讯录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #f5f7fa;
+            --text: #333;
+            --text-soft: #666;
+            --text-muted: #999;
+            --label: #555;
+            --card-bg: #ffffff;
+            --card-shadow: 0 2px 8px rgba(0,0,0,.06);
+            --border: #ddd;
+            --border-soft: #eef1f8;
+            --input-bg: #ffffff;
+            --input-text: #333;
+            --header-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --accent: #667eea;
+            --tab-bg: #f7f9ff;
+            --tab-border: #e3e8f4;
+            --tab-text: #445;
+            --tab-active-bg: #667eea;
+            --tab-active-text: #ffffff;
+            --row-bg: #fbfcff;
+            --row-active-bg: #eef2ff;
+            --row-hover-border: #c9d4f5;
+            --th-bg: #f7f9ff;
+            --th-text: #556;
+            --status-info-bg: #e8f0fe;
+            --status-info-text: #1a56db;
+            --status-success-bg: #e8f8ee;
+            --status-success-text: #1e7e34;
+            --status-error-bg: #fdeaea;
+            --status-error-text: #c0392b;
+            --status-warn-bg: #fff7e6;
+            --status-warn-text: #b26a00;
+            --notice-bg: #eef3ff;
+            --notice-text: #33509a;
+            --notice-border: #d3e0ff;
+            --code-bg: #f3f5fb;
+        }
+        [data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0f1420;
+            --text: #e6e9f2;
+            --text-soft: #b6bfd2;
+            --text-muted: #8b95ab;
+            --label: #c3cbdc;
+            --card-bg: #1a2030;
+            --card-shadow: 0 2px 10px rgba(0,0,0,.45);
+            --border: #333d54;
+            --border-soft: #2b3446;
+            --input-bg: #121826;
+            --input-text: #e6e9f2;
+            --header-gradient: linear-gradient(135deg, #3b4a8c 0%, #4d3570 100%);
+            --accent: #8fa2ff;
+            --tab-bg: #222a3c;
+            --tab-border: #333d54;
+            --tab-text: #c3cbdc;
+            --tab-active-bg: #5666c9;
+            --tab-active-text: #ffffff;
+            --row-bg: #1d2434;
+            --row-active-bg: #26304a;
+            --row-hover-border: #4a5a86;
+            --th-bg: #222a3c;
+            --th-text: #c3cbdc;
+            --status-info-bg: #17233d;
+            --status-info-text: #9db8ff;
+            --status-success-bg: #14301f;
+            --status-success-text: #78d79a;
+            --status-error-bg: #3a1c1f;
+            --status-error-text: #ff9d94;
+            --status-warn-bg: #33290f;
+            --status-warn-text: #ffd98c;
+            --notice-bg: #1b2740;
+            --notice-text: #b9c9ff;
+            --notice-border: #31436b;
+            --code-bg: #222a3c;
+        }
+        body { font-family: "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+        .container { max-width: 1280px; margin: 0 auto; padding: 20px; }
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--header-gradient);
+            color: #fff; padding: 18px 24px; border-radius: 12px; margin-bottom: 18px;
+        }
+        header h1 { font-size: 22px; }
+        .header-link {
+            color: #fff; text-decoration: none; font-size: 13px;
+            background: rgba(255,255,255,.18); padding: 7px 13px; border-radius: 8px;
+        }
+        .header-link:hover { background: rgba(255,255,255,.3); }
+        .card { background: var(--card-bg); border-radius: 12px; padding: 18px; box-shadow: var(--card-shadow); color: var(--text); }
+        .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .tab {
+            padding: 9px 16px; border: 1px solid var(--tab-border); border-radius: 8px;
+            background: var(--tab-bg); color: var(--tab-text); font-size: 14px; cursor: pointer;
+        }
+        .tab.active { background: var(--tab-active-bg); border-color: var(--tab-active-bg); color: var(--tab-active-text); }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .panel-grid { display: grid; grid-template-columns: 340px 1fr; gap: 16px; }
+        @media (max-width: 900px) { .panel-grid { grid-template-columns: 1fr; } }
+        .title { font-size: 15px; font-weight: 600; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .list { max-height: 560px; overflow: auto; }
+        .list-item {
+            border: 1px solid var(--border-soft); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;
+            cursor: pointer; background: var(--row-bg);
+        }
+        .list-item:hover { border-color: var(--row-hover-border); }
+        .list-item.active { border-color: var(--accent); background: var(--row-active-bg); }
+        .list-item { user-select: none; }
+        .list-item.dragging { opacity: .45; border-style: dashed; }
+        .list-item .name { font-size: 14px; font-weight: 600; padding-right: 28px; position: relative; }
+        .list-item .meta { font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.6; word-break: break-all; }
+        .list-item .drag-handle {
+            position: absolute; right: 0; top: -1px; cursor: grab; color: var(--text-muted);
+            font-size: 14px; letter-spacing: 1px; padding: 0 4px;
+        }
+        .list-item .drag-handle:active { cursor: grabbing; }
+        .drag-hint { font-size: 12px; color: var(--text-muted); margin: -4px 0 10px; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 13px; color: var(--label); margin-bottom: 5px; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+            font-size: 13px; font-family: inherit; background: var(--input-bg); color: var(--input-text);
+        }
+        .form-group input[type="checkbox"], .form-group input[type="radio"] { width: auto; }
+        .form-group textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
+        .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .row .form-group { flex: 1; }
+        .btn {
+            padding: 9px 16px; border: none; border-radius: 6px; font-size: 13px;
+            cursor: pointer; color: #fff; background: #667eea;
+        }
+        .btn:hover { opacity: .9; }
+        .btn-secondary { background: #6c757d; }
+        .btn-success { background: #28a745; }
+        .btn-warning { background: #f39c12; }
+        .btn-danger { background: #dc3545; }
+        .btn-small { padding: 5px 9px; font-size: 12px; }
+        .hint { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin-top: 4px; }
+        .status { margin-top: 12px; padding: 10px; border-radius: 6px; font-size: 13px; display: none; }
+        .status.info { display: block; background: var(--status-info-bg); color: var(--status-info-text); }
+        .status.success { display: block; background: var(--status-success-bg); color: var(--status-success-text); }
+        .status.error { display: block; background: var(--status-error-bg); color: var(--status-error-text); }
+        .status.warn { display: block; background: var(--status-warn-bg); color: var(--status-warn-text); }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th, td { border-bottom: 1px solid var(--border-soft); padding: 8px 6px; text-align: left; vertical-align: top; }
+        th { background: var(--th-bg); color: var(--th-text); font-weight: 600; position: sticky; top: 0; }
+        .table-wrap { max-height: 560px; overflow: auto; border: 1px solid var(--border-soft); border-radius: 8px; }
+        .badge { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 11px; color: #fff; }
+        .badge.pass { background: #28a745; }
+        .badge.fail { background: #dc3545; }
+        .badge.warn { background: #f39c12; }
+        .empty { color: var(--text-muted); font-size: 13px; text-align: center; padding: 18px 0; }
+        code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+        .toolbar .spacer { flex: 1; }
+        .selected-tag { font-size: 12px; color: var(--accent); margin-left: 4px; }
+        .data-note {
+            background: var(--notice-bg); color: var(--notice-text); border: 1px solid var(--notice-border);
+            padding: 8px 12px; border-radius: 8px; font-size: 12px; line-height: 1.7;
+            margin-bottom: 12px; word-break: break-all;
+        }
+        .recipient-cards { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+        .recipient-card {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 6px 10px; border: 1px solid var(--border-soft); border-radius: 6px;
+            background: var(--row-bg); cursor: pointer;
+        }
+        .recipient-card:hover { border-color: var(--accent); }
+        .recipient-email {
+            flex: 1; min-width: 0; font-size: 13px;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .recipient-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+        .quick-add { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .quick-add input {
+            flex: 1; min-width: 160px; padding: 7px 10px; border: 1px solid var(--border);
+            border-radius: 6px; font-size: 13px; font-family: inherit;
+            background: var(--input-bg); color: var(--input-text);
+        }
+        details summary.import-summary { font-size: 13px; color: var(--accent); cursor: pointer; }
+        [data-theme="dark"] .card,
+        [data-theme="dark"] .list-item,
+        [data-theme="dark"] .recipient-card,
+        [data-theme="dark"] .data-note {
+            border-color: var(--border-soft);
+        }
+        [data-theme="dark"] .status.info { background: var(--status-info-bg); color: var(--status-info-text); }
+        [data-theme="dark"] .status.success { background: var(--status-success-bg); color: var(--status-success-text); }
+        [data-theme="dark"] .status.error { background: var(--status-error-bg); color: var(--status-error-text); }
+        [data-theme="dark"] .status.warn { background: var(--status-warn-bg); color: var(--status-warn-text); }
+        [data-theme="dark"] table,
+        [data-theme="dark"] input,
+        [data-theme="dark"] select,
+        [data-theme="dark"] textarea {
+            background: var(--input-bg);
+            color: var(--input-text);
+            border-color: var(--border);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>📒 锚点管理</h1>
+                <div style="font-size:12px; opacity:.85; margin-top:4px;">厂区收件人 / 抄送名单 · 通讯录 · 操作日志 · 已发送记录</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <button type="button" id="themeToggle" class="header-link"
+                        style="border:none; cursor:pointer;" onclick="toggleTheme()">🌙 黑夜模式</button>
+                <a class="header-link" href="/">← 返回邮件发送</a>
+            </div>
+        </header>
+
+        <div class="tabs">
+            <button type="button" class="tab active" data-tab="factory">🏭 厂区名单</button>
+            <button type="button" class="tab" data-tab="people">📇 通讯录</button>
+            <button type="button" class="tab" data-tab="logs">📋 操作日志</button>
+            <button type="button" class="tab" data-tab="sent">📤 已发送记录</button>
+        </div>
+
+        <div class="panel active" id="panel-factory">
+            <div class="data-note" id="contactsDataNote">
+                厂区名单与通讯录保存在程序目录的 <code>data/contacts.json</code>（不是 config.json）。
+                手工修改该文件后，点「🔄 重新加载」或刷新页面即可生效；运行程序旁边的 exe 与源码目录是两个独立位置，请确认修改的是正在运行的程序目录。
+            </div>
+            <div class="panel-grid">
+                <div class="card">
+                    <div class="title">
+                        <span>厂区列表</span>
+                        <span>
+                            <button type="button" class="btn btn-small btn-secondary" onclick="loadAll(true)">🔄 重新加载</button>
+                            <button type="button" class="btn btn-small" onclick="newFactory()">＋ 新建</button>
+                        </span>
+                    </div>
+                    <div class="drag-hint">拖拽卡片可调整显示顺序，松手后自动保存</div>
+                    <div class="list" id="factoryList" ondragover="factoryDragOver(event)" ondrop="factoryDrop(event)"><div class="empty">暂无厂区，点击「新建」</div></div>
+                </div>
+                <div class="card">
+                    <div class="title"><span id="factoryFormTitle">新建厂区名单</span></div>
+                    <div class="row">
+                        <div class="form-group" style="max-width:260px;">
+                            <label>厂区 / 厂别名称（需与文件名中的关键字一致）</label>
+                            <input type="text" id="factoryName" placeholder="如 J6-1">
+                        </div>
+                    </div>
+                    <div class="hint" style="margin-bottom:12px;">
+                        IPQC 文件如需单独名单，另建名为「厂区名+IPQC」的厂区（如 J6-1IPQC）即可，发送时按文件类型自动选用；
+                        没有 IPQC 文件的厂区无需新建，大货文件始终使用原厂区名单。
+                    </div>
+                    <div class="form-group">
+                        <label>收件人（点击卡片可编辑，右侧按钮编辑/删除）</label>
+                        <div class="recipient-cards" id="factoryToCards"><div class="empty">暂无收件人</div></div>
+                        <details>
+                            <summary class="import-summary">批量编辑收件人（每行一个，支持逗号/分号）</summary>
+                            <textarea id="factoryTo" oninput="renderRecipientCards()" placeholder="a@company.com&#10;b@company.com"></textarea>
+                        </details>
+                    </div>
+                    <div class="form-group">
+                        <label>抄送人员（点击卡片可编辑）</label>
+                        <div class="recipient-cards" id="factoryCcCards"><div class="empty">暂无抄送</div></div>
+                        <details>
+                            <summary class="import-summary">批量编辑抄送（每行一个）</summary>
+                            <textarea id="factoryCc" oninput="renderRecipientCards()" placeholder="cc1@company.com&#10;cc2@company.com"></textarea>
+                        </details>
+                    </div>
+                    <div class="form-group">
+                        <label>快速添加邮箱（输入后选择加入收件人或抄送）</label>
+                        <div class="quick-add">
+                            <input type="text" id="recipientQuickAdd" placeholder="输入邮箱，回车加入收件人"
+                                   onkeydown="if(event.key==='Enter'){event.preventDefault();addRecipientCard('to');}">
+                            <button type="button" class="btn btn-small" onclick="addRecipientCard('to')">＋ 收件人</button>
+                            <button type="button" class="btn btn-small btn-secondary" onclick="addRecipientCard('cc')">＋ 抄送</button>
+                        </div>
+                        <div class="hint">保存时统一校验并去重；格式错误会阻止保存。</div>
+                    </div>
+                    <div class="form-group">
+                        <label>厂区别名（可选，用于文件名自动匹配；逗号/分号分隔）</label>
+                        <input type="text" id="factoryAliases" placeholder="如 硬硝酸钾、J6一厂">
+                    </div>
+                    <div class="form-group">
+                        <label>厂别匹配配置（可选，键值对格式：'主要格式':'嵌套格式1';'嵌套格式2'）</label>
+                        <input type="text" id="factoryNested" placeholder="如 'J6-6研发线':'J10-1';'J10-2'">
+                        <div class="hint">
+                            冒号前为文件名中的主要格式，冒号后为嵌套格式；多个嵌套格式用分号分隔。
+                            文件名同时包含两者时，取主要格式之后末尾的嵌套格式作为实际生效厂别；
+                            也兼容旧格式「主要厂别-嵌套厂别1；嵌套厂别2」。
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>备注</label>
+                        <input type="text" id="factoryNote" placeholder="可选，如：J6 厂区质量周报">
+                    </div>
+                    <div class="row" style="margin-bottom:12px;">
+                        <div class="form-group" style="max-width:320px;">
+                            <label>从通讯录快速添加</label>
+                            <select id="factoryContactPicker"><option value="">选择联系人</option></select>
+                        </div>
+                        <button type="button" class="btn btn-small btn-secondary" onclick="appendContact('to')">加入收件人</button>
+                        <button type="button" class="btn btn-small btn-secondary" onclick="appendContact('cc')">加入抄送</button>
+                    </div>
+                    <div class="row">
+                        <button type="button" class="btn btn-success" onclick="saveFactory()">💾 保存厂区名单</button>
+                        <button type="button" class="btn btn-danger" onclick="deleteFactory()">🗑 删除当前厂区</button>
+                        <button type="button" class="btn btn-secondary" onclick="newFactory()">清空表单</button>
+                    </div>
+                    <div class="status" id="factoryStatus"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel" id="panel-people">
+            <div class="panel-grid">
+                <div class="card">
+                    <div class="title">
+                        <span>通讯录</span>
+                        <span class="hint" id="peopleCount"></span>
+                    </div>
+                    <div class="toolbar">
+                        <input type="text" id="peopleSearch" placeholder="搜索姓名/邮箱/部门" style="flex:1; padding:8px 10px; border:1px solid #ddd; border-radius:6px;">
+                        <button type="button" class="btn btn-small btn-secondary" onclick="renderPeople()">筛选</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>姓名</th><th>邮箱</th><th>厂区</th><th>类型</th><th>操作</th></tr></thead>
+                            <tbody id="peopleTable"><tr><td colspan="5" class="empty">暂无联系人</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="toolbar" style="margin-top:12px;">
+                        <select id="importFactorySelect" style="padding:7px 10px; border:1px solid #ddd; border-radius:6px; font-size:12px; font-family:inherit;">
+                            <option value="">选择厂区导入收件人/抄送</option>
+                        </select>
+                        <button type="button" class="btn btn-small" id="importFactoryBtn" onclick="importFactoryContacts()">导入所选厂区</button>
+                        <button type="button" class="btn btn-small btn-secondary" onclick="importGlobal()">从全局收件人导入</button>
+                        <a class="btn btn-small btn-secondary" href="/api/contacts/export" style="text-decoration:none;">导出邮箱清单</a>
+                    </div>
+                    <details style="margin-top:10px;">
+                        <summary class="import-summary">批量导入通讯录文本（支持：姓名 厂别 &lt;邮箱&gt;）</summary>
+                        <div class="form-group" style="margin-top:8px;">
+                            <textarea id="contactImportText" placeholder="张三 J6-1 &lt;zhangsan@company.com&gt;&#10;李四 &lt;lisi@company.com&gt;&#10;王五、赵六 &lt;wangwu@company.com&gt;, zhaoliu@company.com"></textarea>
+                            <div class="row" style="margin-top:8px; align-items:center;">
+                                <span class="hint">默认厂区（留空则从文本自动识别）：</span>
+                                <input type="text" id="contactImportFactory" placeholder="可选，如 J6-1"
+                                       style="max-width:200px; padding:7px 10px; border:1px solid #ddd; border-radius:6px; font-size:13px; font-family:inherit;">
+                                <button type="button" class="btn btn-small btn-success" id="contactImportBtn" onclick="importContactText()">导入文本</button>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+                <div class="card">
+                    <div class="title"><span id="personFormTitle">新增联系人</span></div>
+                    <div class="row">
+                        <div class="form-group">
+                            <label>姓名</label>
+                            <input type="text" id="personName" placeholder="如 张三">
+                        </div>
+                        <div class="form-group">
+                            <label>邮箱（标准地址）</label>
+                            <input type="text" id="personEmail" placeholder="zhangsan@company.com">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group">
+                            <label>部门</label>
+                            <input type="text" id="personDept" placeholder="如 质量管理部">
+                        </div>
+                        <div class="form-group">
+                            <label>所属厂区</label>
+                            <input type="text" id="personFactory" list="factoryNameOptions" placeholder="可选">
+                            <datalist id="factoryNameOptions"></datalist>
+                        </div>
+                        <div class="form-group" style="max-width:160px;">
+                            <label>类型</label>
+                            <select id="personRole">
+                                <option value="收件人">收件人</option>
+                                <option value="抄送">抄送</option>
+                                <option value="其他">其他</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>备注</label>
+                        <input type="text" id="personNote" placeholder="可选">
+                    </div>
+                    <div class="row">
+                        <button type="button" class="btn btn-success" onclick="savePerson()">💾 保存联系人</button>
+                        <button type="button" class="btn btn-danger" onclick="deletePerson()">🗑 删除联系人</button>
+                        <button type="button" class="btn btn-secondary" onclick="newPerson()">清空表单</button>
+                    </div>
+                    <div class="status" id="personStatus"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel" id="panel-logs">
+            <div class="card">
+                <div class="title">
+                    <span>操作日志（JSON Lines）</span>
+                    <span class="hint" id="logPath"></span>
+                </div>
+                <div class="toolbar">
+                    <button type="button" class="btn btn-small" onclick="loadLogs('operation')">刷新操作日志</button>
+                    <a class="btn btn-small btn-secondary" href="/api/logs/download?kind=operation" style="text-decoration:none;">下载 operation.jsonl</a>
+                    <div class="spacer"></div>
+                    <span class="hint">显示最近 300 条，按时间新→旧</span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th style="width:150px;">时间</th><th style="width:150px;">动作</th><th style="width:60px;">状态</th><th>详情</th></tr></thead>
+                        <tbody id="logTable"><tr><td colspan="4" class="empty">点击「刷新操作日志」加载</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel" id="panel-sent">
+            <div class="card">
+                <div class="title">
+                    <span>已发送邮件名单记录</span>
+                    <span class="hint" id="sentPath"></span>
+                </div>
+                <div class="toolbar">
+                    <button type="button" class="btn btn-small" onclick="loadSentFiles()">刷新已发送记录</button>
+                    <a class="btn btn-small btn-secondary" href="/api/logs/download?kind=sent" style="text-decoration:none;">下载记录文件</a>
+                    <div class="spacer"></div>
+                    <span class="hint">含收件人/抄送、主题、附件、发送方式与结果；可对失败收件人重新发送</span>
+                </div>
+                <div id="sentStatus" class="status"></div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th style="width:140px;">时间</th><th style="width:90px;">方式</th><th style="width:100px;">厂区</th><th>收件人 / 抄送</th><th>主题 / 附件</th><th style="width:80px;">状态</th><th>失败原因</th><th style="width:90px;">操作</th></tr></thead>
+                        <tbody id="sentTable"><tr><td colspan="8" class="empty">加载中...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let state = { factories: [], people: [], currentFactoryId: '', currentPersonId: '' };
+
+        function esc(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function status(elId, message, type) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            el.textContent = message;
+            el.className = 'status ' + (type || 'info');
+        }
+
+        async function api(url, options) {
+            const response = await fetch(url, options);
+            const text = await response.text();
+            let data = {};
+            try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { success: false, message: text }; }
+            return data;
+        }
+
+        function postJson(url, payload) {
+            return api(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload || {})
+            });
+        }
+
+        function parseEmailEntries(text) {
+            const emailRe = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+            const valid = [];
+            const invalid = [];
+            const entries = [];
+            const seen = {};
+            function remember(candidate) {
+                const raw = String(candidate || '').trim();
+                if (!raw) return;
+                const angle = raw.match(/<([^<>]*)>/);
+                let email = '';
+                let prefix = '';
+                if (angle) {
+                    email = angle[1].trim();
+                    prefix = raw.slice(0, angle.index).replace(/\s+/g, ' ').trim();
+                } else {
+                    email = raw.replace(/^<|>$/g, '').trim();
+                }
+                email = email.replace(/^["']|["']$/g, '').trim();
+                if (!emailRe.test(email)) {
+                    if (invalid.indexOf(email) < 0) invalid.push(email);
+                    return;
+                }
+                const lower = email.toLowerCase();
+                if (seen[lower]) return;
+                seen[lower] = true;
+                valid.push(email);
+                entries.push(prefix ? prefix + ' <' + email + '>' : email);
+            }
+            String(text || '').split(/\r?\n/).forEach(function (line) {
+                if (!line.trim()) return;
+                // 按逗号/分号/顿号切分条目，保留显示名中的空格
+                line.split(/[,，;；、]+/).forEach(function (chunk) {
+                    chunk = chunk.trim();
+                    if (!chunk) return;
+                    if (chunk.indexOf('<') >= 0) {
+                        // 尖括号前的文字整体作为姓名/厂别，避免空白切分丢失信息
+                        const angleRe = /<([^<>]*)>/g;
+                        let match;
+                        let first = true;
+                        while ((match = angleRe.exec(chunk)) !== null) {
+                            const prefix = first ? chunk.slice(0, match.index).trim() : '';
+                            first = false;
+                            remember((prefix ? prefix + ' ' : '') + match[0]);
+                        }
+                    } else {
+                        // 无尖括号时按空白切分，只检查带 @ 的片段
+                        chunk.split(/[\s]+/).forEach(function (token) {
+                            if (token.indexOf('@') >= 0) remember(token);
+                        });
+                    }
+                });
+            });
+            return { valid: valid, invalid: invalid, entries: entries };
+        }
+
+        function splitEmails(text) {
+            return parseEmailEntries(text);
+        }
+
+        function splitAliases(text) {
+            const seen = {};
+            const result = [];
+            String(text || '').split(/[\s,，;；|]+/).forEach(function (item) {
+                const alias = item.trim();
+                if (!alias) return;
+                const key = alias.toLowerCase();
+                if (seen[key]) return;
+                seen[key] = true;
+                result.push(alias);
+            });
+            return result;
+        }
+
+        function recipientInput(field) {
+            return document.getElementById(field === 'cc' ? 'factoryCc' : 'factoryTo');
+        }
+
+        function entryEmail(entry) {
+            const raw = String(entry || '').trim();
+            const angle = raw.match(/<([^<>]*)>/);
+            return (angle ? angle[1] : raw.replace(/^<|>$/g, '')).trim().toLowerCase();
+        }
+
+        function recipientEntries(field) {
+            return splitEmails(recipientInput(field).value).entries;
+        }
+
+        function setRecipientList(field, list) {
+            recipientInput(field).value = list.join('\n');
+            renderRecipientCards();
+        }
+
+        function renderRecipientCards() {
+            [['to', 'factoryToCards'], ['cc', 'factoryCcCards']].forEach(function (pair) {
+                const field = pair[0];
+                const container = document.getElementById(pair[1]);
+                if (!container) return;
+                const list = recipientEntries(field);
+                if (!list.length) {
+                    container.innerHTML = '<div class="empty">暂无' +
+                        (field === 'cc' ? '抄送' : '收件人') + '</div>';
+                    return;
+                }
+                container.innerHTML = list.map(function (entry, index) {
+                    return `<div class="recipient-card" title="点击编辑" onclick="editRecipientCard('${field}', ${index})">
+                        <span class="recipient-email">${esc(entry)}</span>
+                        <span class="recipient-actions">
+                            <button type="button" class="btn btn-small btn-secondary" onclick="event.stopPropagation(); editRecipientCard('${field}', ${index})">编辑</button>
+                            <button type="button" class="btn btn-small btn-danger" onclick="event.stopPropagation(); deleteRecipientCard('${field}', ${index})">删除</button>
+                        </span>
+                    </div>`;
+                }).join('');
+            });
+        }
+
+        function addRecipientCard(field) {
+            const input = document.getElementById('recipientQuickAdd');
+            if (!input) return;
+            const check = splitEmails(input.value);
+            if (!check.valid.length || check.invalid.length) {
+                status('factoryStatus', '请输入格式正确的邮箱，或“姓名 厂别 <邮箱>”', 'error');
+                return;
+            }
+            const entry = check.entries[0];
+            const email = check.valid[0];
+            const list = recipientEntries(field);
+            if (list.some(function (item) { return entryEmail(item) === email.toLowerCase(); })) {
+                status('factoryStatus', '该邮箱已在' + (field === 'cc' ? '抄送' : '收件人') + '列表中：' + email, 'info');
+                input.value = '';
+                return;
+            }
+            list.push(entry);
+            setRecipientList(field, list);
+            input.value = '';
+            status('factoryStatus', '已加入' + (field === 'cc' ? '抄送' : '收件人') + '：' + entry, 'success');
+        }
+
+        function editRecipientCard(field, index) {
+            const list = recipientEntries(field);
+            const old = list[index];
+            if (old === undefined) return;
+            const value = window.prompt('编辑收件人（可填 姓名 厂别 <邮箱>）', old);
+            if (value === null) return;
+            const check = splitEmails(value);
+            if (!check.valid.length || check.invalid.length) {
+                status('factoryStatus', '格式不正确：' + value, 'error');
+                return;
+            }
+            const entry = check.entries[0];
+            const email = check.valid[0];
+            const duplicated = list.some(function (item, i) {
+                return i !== index && entryEmail(item) === email.toLowerCase();
+            });
+            if (duplicated) {
+                status('factoryStatus', '该邮箱已在列表中：' + email, 'warn');
+                return;
+            }
+            list[index] = entry;
+            setRecipientList(field, list);
+            status('factoryStatus', '已修改为：' + entry, 'success');
+        }
+
+        function deleteRecipientCard(field, index) {
+            const list = recipientEntries(field);
+            if (list[index] === undefined) return;
+            const entry = list.splice(index, 1)[0];
+            setRecipientList(field, list);
+            status('factoryStatus', '已移除：' + entry, 'info');
+        }
+
+        function switchTab(name) {
+            document.querySelectorAll('.tab').forEach(function (tab) {
+                tab.classList.toggle('active', tab.dataset.tab === name);
+            });
+            document.querySelectorAll('.panel').forEach(function (panel) {
+                panel.classList.toggle('active', panel.id === 'panel-' + name);
+            });
+            if (name === 'logs') loadLogs('operation');
+            if (name === 'sent') loadSentFiles();
+        }
+
+        async function loadAll(manual) {
+            const data = await api('/api/contacts');
+            if (!data.success) {
+                status('factoryStatus', '通讯录数据读取失败：' + (data.message || ''), 'error');
+                return;
+            }
+            state.factories = data.factories || [];
+            state.people = data.address_book || [];
+            document.getElementById('logPath').title = data.file || '';
+            const note = document.getElementById('contactsDataNote');
+            if (note) {
+                note.innerHTML = '厂区名单与通讯录保存在 <code>' + esc(data.file || 'data/contacts.json') +
+                    '</code>（不是 config.json）。' +
+                    '手工修改该文件后，点「🔄 重新加载」或刷新页面即可生效；' +
+                    '若运行的是打包 exe，请修改 exe 同目录下的 data/contacts.json，而不是源码目录。';
+            }
+            renderFactories();
+            renderPeople();
+            renderFactoryPicker();
+            renderFactoryNameOptions();
+            renderImportFactoryOptions();
+            renderPeopleCount();
+            if (data.hint) {
+                status('factoryStatus', '⚠️ ' + data.hint, 'warn');
+            } else if (manual) {
+                status('factoryStatus', '✅ 已重新加载：共 ' + state.factories.length +
+                    ' 个厂区、' + state.people.length + ' 位联系人', 'success');
+            }
+        }
+
+        function renderFactories() {
+            const list = document.getElementById('factoryList');
+            if (!state.factories.length) {
+                list.innerHTML = '<div class="empty">暂无厂区，点击「新建」</div>';
+                return;
+            }
+            list.innerHTML = state.factories.map(function (factory) {
+                const active = factory.id === state.currentFactoryId ? ' active' : '';
+                const aliases = factory.aliases || [];
+                const aliasText = aliases.length ? ' · 别名 ' + esc(aliases.join('、')) : '';
+                const nested = [];
+                (factory.nested_rules || []).forEach(function (rule) {
+                    (rule.nested || []).forEach(function (name) {
+                        if (nested.indexOf(name) < 0) nested.push(name);
+                    });
+                });
+                (factory.nested_factories || []).forEach(function (name) {
+                    if (nested.indexOf(name) < 0) nested.push(name);
+                });
+                const nestedText = nested.length ? ' · 嵌套 ' + esc(nested.join('、')) : '';
+                return `<div class="list-item${active}" draggable="true" data-factory-id="${esc(factory.id)}"
+                    onclick="factoryClick(event, '${esc(factory.id)}')"
+                    ondragstart="factoryDragStart(event)"
+                    ondragend="factoryDragEnd(event)">
+                    <div class="name">${esc(factory.name)}<span class="drag-handle" title="拖拽调整显示顺序" onclick="event.stopPropagation()">⋮⋮</span></div>
+                    <div class="meta">收件人 ${(factory.recipients || []).length} 个 · 抄送 ${(factory.cc || []).length} 个${aliasText}${nestedText}${factory.note ? '<br>' + esc(factory.note) : ''}</div>
+                </div>`;
+            }).join('');
+        }
+
+        const factoryDrag = { lastDrop: 0 };
+
+        function factoryClick(event, factoryId) {
+            // 刚完成拖拽时浏览器可能仍派发 click，忽略以免误切换选中厂区
+            if (Date.now() - (factoryDrag.lastDrop || 0) < 350) return;
+            selectFactory(factoryId);
+        }
+
+        function factoryDragStart(event) {
+            const item = event.currentTarget;
+            item.classList.add('dragging');
+            if (event.dataTransfer) {
+                event.dataTransfer.effectAllowed = 'move';
+                try { event.dataTransfer.setData('text/plain', item.dataset.factoryId || ''); } catch (e) {}
+            }
+        }
+
+        function factoryDragOver(event) {
+            // 实时按指针位置移动卡片（DOM 顺序即最终顺序），松手后再持久化
+            event.preventDefault();
+            if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+            const list = document.getElementById('factoryList');
+            const target = event.target && event.target.closest
+                ? event.target.closest('.list-item') : null;
+            const dragging = list ? list.querySelector('.list-item.dragging') : null;
+            if (!list || !target || !dragging || dragging === target || !list.contains(target)) return;
+            const rect = target.getBoundingClientRect();
+            const after = event.clientY > rect.top + rect.height / 2;
+            list.insertBefore(dragging, after ? target.nextSibling : target);
+        }
+
+        async function factoryDrop(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            const list = document.getElementById('factoryList');
+            if (!list) return;
+            const ids = Array.prototype.map.call(
+                list.querySelectorAll('.list-item'),
+                function (item) { return item.dataset.factoryId || ''; }
+            ).filter(Boolean);
+            if (!ids.length) return;
+            factoryDrag.lastDrop = Date.now();
+            try {
+                const data = await api('/api/contacts/factories/reorder', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: ids })
+                });
+                if (!data.success) {
+                    status('factoryStatus', '排序保存失败：' + (data.message || '未知原因'), 'error');
+                    await loadAll();
+                    return;
+                }
+                if (data.factories) state.factories = data.factories;
+                renderFactoryNameOptions();
+                renderImportFactoryOptions();
+                status('factoryStatus', '✅ 厂区顺序已保存', 'success');
+            } catch (e) {
+                status('factoryStatus', '排序保存失败，已恢复原顺序', 'error');
+                await loadAll();
+            }
+        }
+
+        function factoryDragEnd(event) {
+            if (event && event.currentTarget) event.currentTarget.classList.remove('dragging');
+        }
+
+        function renderFactoryNameOptions() {
+            const list = document.getElementById('factoryNameOptions');
+            list.innerHTML = state.factories.map(function (factory) {
+                return '<option value="' + esc(factory.name) + '"></option>';
+            }).join('');
+        }
+
+        function renderPeopleCount() {
+            document.getElementById('peopleCount').textContent = '共 ' + state.people.length + ' 人';
+        }
+
+        function renderFactoryPicker() {
+            const picker = document.getElementById('factoryContactPicker');
+            const options = ['<option value="">选择联系人</option>'];
+            state.people.forEach(function (person) {
+                const prefix = [person.name, person.factory].filter(Boolean).join(' ');
+                const entry = prefix ? prefix + ' <' + person.email + '>' : person.email;
+                options.push('<option value="' + esc(entry) + '">' + esc(entry) + '</option>');
+            });
+            picker.innerHTML = options.join('');
+        }
+
+        function renderImportFactoryOptions() {
+            const select = document.getElementById('importFactorySelect');
+            if (!select) return;
+            const current = select.value;
+            const options = ['<option value="">选择厂区导入收件人/抄送</option>'];
+            state.factories.forEach(function (factory) {
+                options.push('<option value="' + esc(factory.name) + '">' + esc(factory.name) + '</option>');
+            });
+            select.innerHTML = options.join('');
+            select.value = current;
+        }
+
+        function newFactory() {
+            state.currentFactoryId = '';
+            document.getElementById('factoryFormTitle').textContent = '新建厂区名单';
+            document.getElementById('factoryName').value = '';
+            document.getElementById('factoryTo').value = '';
+            document.getElementById('factoryCc').value = '';
+            document.getElementById('factoryAliases').value = '';
+            document.getElementById('factoryNested').value = '';
+            document.getElementById('factoryNote').value = '';
+            document.getElementById('recipientQuickAdd').value = '';
+            renderRecipientCards();
+            renderFactories();
+            status('factoryStatus', '已清空表单，可新建厂区', 'info');
+        }
+
+        function selectFactory(factoryId) {
+            const factory = state.factories.find(function (item) { return item.id === factoryId; });
+            if (!factory) return;
+            state.currentFactoryId = factory.id;
+            document.getElementById('factoryFormTitle').textContent = '编辑厂区：' + factory.name;
+            document.getElementById('factoryName').value = factory.name || '';
+            document.getElementById('factoryTo').value = (factory.recipients || []).join('\n');
+            document.getElementById('factoryCc').value = (factory.cc || []).join('\n');
+            document.getElementById('factoryAliases').value = (factory.aliases || []).join('，');
+            const ruleParts = [];
+            (factory.nested_rules || []).forEach(function (rule) {
+                const nested = rule.nested || [];
+                if (!nested.length) return;
+                ruleParts.push("'" + (rule.main || factory.name) + "':" +
+                    nested.map(function (name) { return "'" + name + "'"; }).join(';'));
+            });
+            if (!ruleParts.length) {
+                const nested = factory.nested_factories || [];
+                if (nested.length) {
+                    ruleParts.push("'" + factory.name + "':" +
+                        nested.map(function (name) { return "'" + name + "'"; }).join(';'));
+                }
+            }
+            document.getElementById('factoryNested').value = ruleParts.join(';');
+            document.getElementById('factoryNote').value = factory.note || '';
+            document.getElementById('recipientQuickAdd').value = '';
+            renderRecipientCards();
+            renderFactories();
+            status('factoryStatus', '已载入厂区：' + factory.name, 'info');
+        }
+
+        function appendContact(field) {
+            const raw = document.getElementById('factoryContactPicker').value;
+            if (!raw) {
+                status('factoryStatus', '请先在通讯录中选择联系人', 'warn');
+                return;
+            }
+            const check = splitEmails(raw);
+            if (!check.valid.length || check.invalid.length) {
+                status('factoryStatus', '通讯录中的邮箱格式不正确：' + raw, 'error');
+                return;
+            }
+            const entry = check.entries[0];
+            const email = check.valid[0].toLowerCase();
+            const targetId = field === 'cc' ? 'factoryCc' : 'factoryTo';
+            const target = document.getElementById(targetId);
+            const current = splitEmails(target.value).entries;
+            if (current.some(function (item) { return entryEmail(item) === email; })) {
+                status('factoryStatus', '该邮箱已在当前列表中：' + entry, 'info');
+                return;
+            }
+            current.push(entry);
+            target.value = current.join('\n');
+            status('factoryStatus', '已加入' + (field === 'cc' ? '抄送' : '收件人') + '：' + entry, 'success');
+        }
+
+        async function saveFactory() {
+            const name = document.getElementById('factoryName').value.trim();
+            if (!name) {
+                status('factoryStatus', '厂区名称不能为空', 'error');
+                return;
+            }
+            const toText = document.getElementById('factoryTo').value;
+            const ccText = document.getElementById('factoryCc').value;
+            const toCheck = splitEmails(toText);
+            const ccCheck = splitEmails(ccText);
+            const invalid = toCheck.invalid.concat(ccCheck.invalid);
+            if (invalid.length) {
+                status('factoryStatus', '存在格式不正确的邮箱：' + invalid.join('、'), 'error');
+                return;
+            }
+            if (!toCheck.valid.length && !ccCheck.valid.length) {
+                const ok = window.confirm('该厂区还没有收件人/抄送邮箱，保存后暂时无法直接发送。\n\n仍要保存为空白厂区吗？');
+                if (!ok) {
+                    status('factoryStatus', '已取消保存：请先填写收件人/抄送邮箱，或从通讯录加入', 'warn');
+                    return;
+                }
+            }
+            const payload = {
+                id: state.currentFactoryId || '',
+                name: name,
+                recipients: toCheck.entries,
+                cc: ccCheck.entries,
+                aliases: splitAliases(document.getElementById('factoryAliases').value),
+                nested: document.getElementById('factoryNested').value.trim(),
+                note: document.getElementById('factoryNote').value.trim()
+            };
+            const data = await postJson('/api/contacts/factory', payload);
+            if (data.success) {
+                state.currentFactoryId = (data.factory || {}).id || '';
+                status('factoryStatus', '✅ ' + data.message, 'success');
+                await loadAll();
+                if (state.currentFactoryId) selectFactory(state.currentFactoryId);
+            } else {
+                const detail = data.invalid ? '；无效地址：' + JSON.stringify(data.invalid) : '';
+                status('factoryStatus', '❌ ' + (data.message || '保存失败') + detail, 'error');
+            }
+        }
+
+        async function deleteFactory() {
+            if (!state.currentFactoryId) {
+                status('factoryStatus', '请先选择要删除的厂区', 'error');
+                return;
+            }
+            const factory = state.factories.find(function (item) { return item.id === state.currentFactoryId; });
+            if (!confirm('确认删除厂区「' + (factory ? factory.name : '') + '」？')) return;
+            const data = await api('/api/contacts/factory/' + encodeURIComponent(state.currentFactoryId), { method: 'DELETE' });
+            if (data.success) {
+                state.currentFactoryId = '';
+                status('factoryStatus', '✅ ' + data.message, 'success');
+                newFactory();
+                await loadAll();
+            } else {
+                status('factoryStatus', '❌ ' + (data.message || '删除失败'), 'error');
+            }
+        }
+
+        function filteredPeople() {
+            const keyword = document.getElementById('peopleSearch').value.trim().toLowerCase();
+            if (!keyword) return state.people;
+            return state.people.filter(function (person) {
+                return [person.name, person.email, person.department, person.factory, person.role]
+                    .join(' ').toLowerCase().indexOf(keyword) >= 0;
+            });
+        }
+
+        function renderPeople() {
+            const rows = filteredPeople().map(function (person) {
+                return `<tr onclick="editPerson('${esc(person.id)}')" style="cursor:pointer;" title="点击整行编辑">
+                    <td>${esc(person.name)}</td>
+                    <td>${esc(person.email)}</td>
+                    <td>${esc(person.factory || '-')}</td>
+                    <td>${esc(person.role || '-')}</td>
+                    <td>
+                        <button type="button" class="btn btn-small" onclick="event.stopPropagation(); editPerson('${esc(person.id)}')">编辑</button>
+                        <button type="button" class="btn btn-small btn-danger" onclick="event.stopPropagation(); removePerson('${esc(person.id)}')">删除</button>
+                    </td>
+                </tr>`;
+            });
+            const tbody = document.getElementById('peopleTable');
+            tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="5" class="empty">暂无联系人</td></tr>';
+            renderPeopleCount();
+        }
+
+        function newPerson() {
+            state.currentPersonId = '';
+            document.getElementById('personFormTitle').textContent = '新增联系人';
+            ['personName', 'personEmail', 'personDept', 'personFactory', 'personNote'].forEach(function (id) {
+                document.getElementById(id).value = '';
+            });
+            document.getElementById('personRole').value = '收件人';
+            status('personStatus', '已清空表单，可新增联系人', 'info');
+        }
+
+        function editPerson(personId) {
+            const person = state.people.find(function (item) { return item.id === personId; });
+            if (!person) return;
+            state.currentPersonId = person.id;
+            document.getElementById('personFormTitle').textContent = '编辑联系人：' + person.name;
+            document.getElementById('personName').value = person.name || '';
+            document.getElementById('personEmail').value = person.email || '';
+            document.getElementById('personDept').value = person.department || '';
+            document.getElementById('personFactory').value = person.factory || '';
+            document.getElementById('personRole').value = person.role || '收件人';
+            document.getElementById('personNote').value = person.note || '';
+            status('personStatus', '已载入联系人：' + person.name, 'info');
+        }
+
+        async function savePerson() {
+            const emailCheck = splitEmails(document.getElementById('personEmail').value);
+            if (emailCheck.invalid.length || emailCheck.valid.length !== 1) {
+                status('personStatus', '请输入一个标准邮箱地址', 'error');
+                return;
+            }
+            const payload = {
+                id: state.currentPersonId || '',
+                name: document.getElementById('personName').value.trim(),
+                email: emailCheck.valid[0],
+                department: document.getElementById('personDept').value.trim(),
+                factory: document.getElementById('personFactory').value.trim(),
+                role: document.getElementById('personRole').value,
+                note: document.getElementById('personNote').value.trim()
+            };
+            const data = await postJson('/api/contacts/person', payload);
+            if (data.success) {
+                state.currentPersonId = (data.contact || {}).id || '';
+                status('personStatus', '✅ ' + data.message, 'success');
+                await loadAll();
+                if (state.currentPersonId) editPerson(state.currentPersonId);
+            } else {
+                status('personStatus', '❌ ' + (data.message || '保存失败'), 'error');
+            }
+        }
+
+        async function removePerson(personId) {
+            const person = state.people.find(function (item) { return item.id === personId; });
+            if (!confirm('确认删除联系人「' + (person ? person.name + ' <' + person.email + '>' : '') + '」？')) return;
+            const data = await api('/api/contacts/person/' + encodeURIComponent(personId), { method: 'DELETE' });
+            if (data.success) {
+                status('personStatus', '✅ ' + data.message, 'success');
+                if (state.currentPersonId === personId) newPerson();
+                await loadAll();
+            } else {
+                status('personStatus', '❌ ' + (data.message || '删除失败'), 'error');
+            }
+        }
+
+        async function deletePerson() {
+            if (!state.currentPersonId) {
+                status('personStatus', '请先在列表中选择要删除的联系人', 'error');
+                return;
+            }
+            await removePerson(state.currentPersonId);
+        }
+
+        async function importGlobal() {
+            if (!confirm('将 config.json 中的全局收件人导入通讯录？已存在的邮箱会自动跳过。')) return;
+            const data = await postJson('/api/contacts/import_global', {});
+            if (data.success) {
+                status('personStatus', '✅ ' + data.message, 'success');
+                await loadAll();
+            } else {
+                status('personStatus', '❌ ' + (data.message || '导入失败'), 'error');
+            }
+        }
+
+        async function importFactoryContacts() {
+            const factory = document.getElementById('importFactorySelect').value;
+            if (!factory) {
+                status('personStatus', '请先选择要导入的厂区', 'warn');
+                return;
+            }
+            if (!confirm('将厂区「' + factory + '」的收件人/抄送导入通讯录？已存在的邮箱会自动跳过。')) return;
+            const data = await postJson('/api/contacts/import_factory', { factory: factory });
+            if (data.success) {
+                status('personStatus', '✅ ' + data.message +
+                    '（新增 ' + (data.added || 0) + ' / 跳过 ' + (data.skipped || 0) + '）', 'success');
+                await loadAll();
+            } else {
+                status('personStatus', '❌ ' + (data.message || '导入失败'), 'error');
+            }
+        }
+
+        async function importContactText() {
+            const text = document.getElementById('contactImportText').value;
+            if (!text.trim()) {
+                status('personStatus', '请粘贴要导入的通讯录文本', 'warn');
+                return;
+            }
+            const defaultFactory = document.getElementById('contactImportFactory').value.trim();
+            const data = await postJson('/api/contacts/import_contacts',
+                { text: text, default_factory: defaultFactory });
+            if (data.success) {
+                status('personStatus', '✅ ' + data.message +
+                    '（新增 ' + (data.added || 0) + ' / 更新 ' + (data.updated || 0) +
+                    ' / 跳过 ' + (data.skipped || 0) + '）', 'success');
+                await loadAll();
+            } else {
+                status('personStatus', '❌ ' + (data.message || '导入失败'), 'error');
+            }
+        }
+
+        function detailText(record) {
+            const copy = {};
+            Object.keys(record).forEach(function (key) {
+                if (key !== 'ts' && key !== 'action' && key !== 'status') copy[key] = record[key];
+            });
+            return JSON.stringify(copy);
+        }
+
+        async function loadLogs(kind) {
+            const isSent = kind === 'sent';
+            const tbody = document.getElementById(isSent ? 'sentTable' : 'logTable');
+            tbody.innerHTML = '<tr><td colspan="' + (isSent ? 6 : 4) + '" class="empty">加载中...</td></tr>';
+            const data = await api('/api/logs?kind=' + encodeURIComponent(kind) + '&limit=300');
+            if (!data.success) {
+                tbody.innerHTML = '<tr><td colspan="' + (isSent ? 6 : 4) + '" class="empty">日志读取失败</td></tr>';
+                return;
+            }
+            const stats = data.stats || {};
+            const fileInfo = isSent ? stats.sent : stats.operation;
+            const pathEl = document.getElementById(isSent ? 'sentPath' : 'logPath');
+            pathEl.textContent = fileInfo ? (fileInfo.path + '（' + fileInfo.size + ' 字节）') : '';
+            const events = data.events || [];
+            if (!events.length) {
+                tbody.innerHTML = '<tr><td colspan="' + (isSent ? 6 : 4) + '" class="empty">暂无记录</td></tr>';
+                return;
+            }
+            if (isSent) {
+                tbody.innerHTML = events.map(function (item) {
+                    const ok = item.success ? '<span class="badge pass">成功</span>' : '<span class="badge fail">失败</span>';
+                    return `<tr>
+                        <td>${esc(item.ts)}</td>
+                        <td>${esc(item.mode)}</td>
+                        <td>${esc(item.factory || '-')}</td>
+                        <td>收件：${esc((item.to || []).join('、') || '-')}<br>抄送：${esc((item.cc || []).join('、') || '-')}</td>
+                        <td>${esc(item.subject || '-')}<br><span class="hint">${esc(item.attachment || '无附件')}</span></td>
+                        <td>${ok}</td>
+                    </tr>`;
+                }).join('');
+            } else {
+                tbody.innerHTML = events.map(function (item) {
+                    const statusText = item.status === 'success' ? 'success' : 'fail';
+                    return `<tr>
+                        <td>${esc(item.ts)}</td>
+                        <td>${esc(item.action)}</td>
+                        <td><span class="badge ${statusText}">${esc(item.status)}</span></td>
+                        <td><code>${esc(detailText(item))}</code></td>
+                    </tr>`;
+                }).join('');
+            }
+        }
+
+        const SENT_STATUS_LABELS = { success: '成功', partial: '部分失败', failed: '失败' };
+
+        function sentStatusBadge(value) {
+            const status = String(value || 'success');
+            const label = SENT_STATUS_LABELS[status] || status;
+            const cls = status === 'success' ? 'pass' : (status === 'partial' ? 'warn' : 'fail');
+            return '<span class="badge ' + cls + '">' + esc(label) + '</span>';
+        }
+
+        function sentFailureEntries(record) {
+            return record.failed_recipients || record.failures || [];
+        }
+
+        function sentFailureText(record) {
+            const entries = sentFailureEntries(record);
+            if (!entries.length) {
+                return record.status === 'success' ? '—' : esc(record.message || '—');
+            }
+            return entries.map(function (item) {
+                const email = item.email || '';
+                const reason = item.message_cn || item.category || '发送失败';
+                return esc(email) + '：' + esc(reason);
+            }).join('<br>');
+        }
+
+        function jsStr(value) {
+            return String(value == null ? '' : value).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        async function loadSentFiles() {
+            const tbody = document.getElementById('sentTable');
+            if (!tbody) return;
+            tbody.innerHTML = '<tr><td colspan="8" class="empty">加载中...</td></tr>';
+            const data = await api('/api/sent/files?limit=300');
+            if (!data.success) {
+                tbody.innerHTML = '<tr><td colspan="8" class="empty">已发送记录读取失败</td></tr>';
+                return;
+            }
+            const records = data.records || [];
+            if (!records.length) {
+                tbody.innerHTML = '<tr><td colspan="8" class="empty">暂无已发送记录</td></tr>';
+                return;
+            }
+            tbody.innerHTML = records.map(function (item) {
+                const status = item.status || 'success';
+                const toText = (item.to || []).join('、') || '-';
+                const ccText = (item.cc || []).join('、') || '-';
+                return `<tr>
+                    <td>${esc(item.sent_at || '')}</td>
+                    <td>${esc(item.mode || '-')}</td>
+                    <td>${esc(item.factory || '-')}</td>
+                    <td>收件：${esc(toText)}<br>抄送：${esc(ccText)}</td>
+                    <td>${esc(item.subject || '-')}<br><span class="hint">${esc(item.file_name || '无附件')}</span></td>
+                    <td>${sentStatusBadge(status)}</td>
+                    <td>${sentFailureText(item)}</td>
+                    <td><button type="button" class="btn btn-small"
+                        onclick="resendSentRecord('${jsStr(item.sent_id)}', '${jsStr(status)}')">重新发送</button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        async function resendSentRecord(sentId, recordStatus, allowChanged) {
+            if (!sentId) return;
+            const target = recordStatus === 'partial' ? 'failed' : 'all';
+            const targetLabel = target === 'failed' ? '仅失败收件人' : '全部收件人';
+            if (!confirm('确定重新发送这封邮件吗？\n重发范围：' + targetLabel)) return;
+            const payload = { sent_id: sentId, resend_target: target };
+            if (allowChanged) payload.allow_changed = true;
+            status('sentStatus', '正在重新发送，请稍候...', 'info');
+            let data = await postJson('/api/sent/resend', payload);
+            if (!data.success && data.requires_confirmation) {
+                const ok = confirm('该附件内容与上次发送时相比已经变化。\n' +
+                    '确定仍要按当前文件内容重新发送吗？');
+                if (!ok) {
+                    status('sentStatus', '已取消重新发送', 'warn');
+                    return;
+                }
+                payload.allow_changed = true;
+                data = await postJson('/api/sent/resend', payload);
+            }
+            if (data.success) {
+                const failed = (data.failed_recipients || []).length;
+                const suffix = failed ? '，仍有 ' + failed + ' 个收件人失败' : '';
+                status('sentStatus', '✅ 重新发送完成' + suffix, failed ? 'warn' : 'success');
+                loadSentFiles();
+            } else {
+                status('sentStatus', '❌ 重新发送失败：' + (data.message || '未知错误'), 'error');
+            }
+        }
+
+        function applyTheme(theme) {
+            const dark = theme === 'dark';
+            if (dark) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+            }
+            const toggle = document.getElementById('themeToggle');
+            if (toggle) toggle.textContent = dark ? '☀️ 白天模式' : '🌙 黑夜模式';
+        }
+
+        function toggleTheme() {
+            const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const next = dark ? 'light' : 'dark';
+            applyTheme(next);
+            try { localStorage.setItem('mail-theme', next); } catch (e) { /* 忽略存储失败 */ }
+        }
+
+        function initTheme() {
+            let theme = '';
+            try { theme = localStorage.getItem('mail-theme') || ''; } catch (e) { theme = ''; }
+            if (!theme && window.matchMedia &&
+                    window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                theme = 'dark';
+            }
+            applyTheme(theme === 'dark' ? 'dark' : 'light');
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.tab').forEach(function (tab) {
+                tab.addEventListener('click', function () { switchTab(tab.dataset.tab); });
+            });
+            document.getElementById('peopleSearch').addEventListener('input', renderPeople);
+            initTheme();
+            renderRecipientCards();
+            // 从编辑器/其他页面切回来时自动重读数据文件，避免“改了文件页面没变”
+            window.addEventListener('focus', function () { loadAll(); });
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) loadAll();
+            });
+            loadAll();
+        });
+    </script>
+</body>
+</html>

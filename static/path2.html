@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>备用发送路径 · Foxmail GUI</title>
+<style>
+    :root {
+        --bg: #f4f6fb;
+        --card: #ffffff;
+        --text: #1f2a37;
+        --muted: #5b6b82;
+        --line: #dbe2ee;
+        --primary: #2563eb;
+        --success: #15803d;
+        --warning: #b45309;
+        --danger: #b91c1c;
+        --shadow: 0 6px 22px rgba(31, 42, 55, .08);
+    }
+    [data-theme="dark"] {
+        --bg: #0f172a;
+        --card: #16213a;
+        --text: #e5edf9;
+        --muted: #9fb0c9;
+        --line: #2a3a58;
+        --primary: #60a5fa;
+        --success: #4ade80;
+        --warning: #fbbf24;
+        --danger: #f87171;
+        --shadow: 0 6px 22px rgba(0, 0, 0, .35);
+    }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; }
+    header {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; margin-bottom: 18px;
+    }
+    h1 { font-size: 20px; margin: 0; }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .card {
+        background: var(--card); border: 1px solid var(--line);
+        border-radius: 12px; padding: 16px; margin-bottom: 16px;
+        box-shadow: var(--shadow);
+    }
+    .card h2 { font-size: 15px; margin: 0 0 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; }
+    .form-group { flex: 1 1 220px; display: flex; flex-direction: column; gap: 5px; }
+    .form-group.narrow { flex: 0 0 150px; }
+    label { color: var(--muted); font-size: 12px; }
+    input[type="text"], input[type="number"], input[type="time"], select, textarea {
+        width: 100%; padding: 8px 10px; border: 1px solid var(--line);
+        border-radius: 8px; background: var(--card); color: var(--text);
+        font-family: inherit; font-size: 13px;
+    }
+    textarea { min-height: 150px; resize: vertical; }
+    .check { display: flex; align-items: center; gap: 6px; color: var(--text); font-size: 13px; }
+    .check input { width: auto; }
+    .btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px;
+        background: var(--card); color: var(--text); cursor: pointer;
+        font-size: 13px; text-decoration: none;
+    }
+    .btn:hover { border-color: var(--primary); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); border-color: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .notice {
+        padding: 10px 12px; border-left: 3px solid var(--primary);
+        background: rgba(37, 99, 235, .08); border-radius: 6px;
+        color: var(--muted); line-height: 1.7; font-size: 12.5px;
+    }
+    .status-line { color: var(--muted); font-size: 12.5px; line-height: 1.8; }
+    .status-line code { color: var(--text); }
+    .log {
+        background: #0b1220; color: #cfe0ff; border-radius: 8px;
+        padding: 12px; min-height: 120px; max-height: 380px; overflow: auto;
+        white-space: pre-wrap; word-break: break-all; font-size: 12px;
+        font-family: Consolas, "Courier New", monospace; margin: 0;
+    }
+    .checks { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .check-item { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+    .badge {
+        flex: 0 0 auto; padding: 2px 8px; border-radius: 999px;
+        font-size: 11px; color: #fff; background: var(--muted);
+    }
+    .badge.pass { background: var(--success); }
+    .badge.warn { background: var(--warning); }
+    .badge.fail { background: var(--danger); }
+    .hint { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .empty { color: var(--muted); font-size: 13px; }
+    a { color: var(--primary); }
+    .top-links { display: flex; gap: 10px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <div>
+            <h1>🧭 备用发送路径（Foxmail GUI）</h1>
+            <div class="sub">不需要 SMTP 授权码；由 Foxmail 使用已登录账号发信。本页独立加载，主页不再探测窗口与状态。</div>
+        </div>
+        <div class="top-links">
+            <button type="button" class="btn" id="themeToggle" onclick="toggleTheme()">🌓 主题</button>
+            <a class="btn" href="/">← 返回主页</a>
+            <a class="btn" href="/manage">锚点管理</a>
+        </div>
+    </header>
+
+    <div class="card">
+        <h2>状态（按需读取，不轮询）</h2>
+        <div class="row">
+            <button type="button" class="btn btn-primary" onclick="loadStatus()">🔄 读取状态</button>
+        </div>
+        <div class="status-line" id="p2-status">尚未读取状态。点击「读取状态」后才会探测 Foxmail 窗口与 pywinauto。</div>
+    </div>
+
+    <div class="card">
+        <h2>邮件草稿</h2>
+        <div class="row">
+            <div class="form-group">
+                <label>厂区名单</label>
+                <select id="p2-factory">
+                    <option value="">不使用厂区名单（全局收件人）</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>附件（半成品文件夹内 Excel）</label>
+                <select id="p2-attachment">
+                    <option value="">不附加文件</option>
+                </select>
+            </div>
+        </div>
+        <div class="row">
+            <div class="form-group">
+                <label>主题</label>
+                <input type="text" id="p2-subject" placeholder="邮件主题">
+            </div>
+        </div>
+        <div class="row">
+            <div class="form-group">
+                <label>正文</label>
+                <textarea id="p2-body" placeholder="邮件正文"></textarea>
+            </div>
+        </div>
+        <div class="status-line" id="p2-recipients">收件人：未选择厂区</div>
+    </div>
+
+    <div class="card">
+        <h2>路径二参数</h2>
+        <div class="notice">
+            <b>执行前请先确认本机 Foxmail 能手动正常发信。</b>
+            勾选「填入完整信息」时，收件人框写入「姓名 厂别 &lt;邮箱&gt;」；
+            取消勾选则只写入邮箱地址。抄送会合并进同一个收件人框（Foxmail GUI 只有一个收件人输入框）。
+        </div>
+        <div class="row" style="margin-top:12px;">
+            <div class="form-group narrow">
+                <label>空闲分钟数</label>
+                <input type="number" id="p2-idle" min="0" step="1" value="10">
+            </div>
+            <div class="form-group narrow">
+                <label>允许开始时间</label>
+                <input type="time" id="p2-start">
+            </div>
+            <div class="form-group narrow">
+                <label>允许结束时间</label>
+                <input type="time" id="p2-end">
+            </div>
+            <div class="form-group" style="justify-content:flex-end;">
+                <label class="check"><input type="checkbox" id="p2-require-idle" checked> 仅空闲时执行</label>
+                <label class="check"><input type="checkbox" id="p2-dry" checked> 试运行（不真正发送）</label>
+            </div>
+        </div>
+        <div class="row">
+            <div class="form-group">
+                <label>Foxmail 主窗口标题关键字</label>
+                <input type="text" id="p2-title" value="Foxmail">
+            </div>
+            <div class="form-group narrow">
+                <label>执行引擎</label>
+                <select id="p2-engine">
+                    <option value="keyboard">自动（UIA 优先，键盘宏兜底）</option>
+                    <option value="uia">UIA 精确定位（推荐）</option>
+                </select>
+            </div>
+            <div class="form-group narrow">
+                <label>发送快捷键</label>
+                <input type="text" id="p2-send-key" value="ctrl+enter">
+            </div>
+            <div class="form-group" style="justify-content:flex-end;">
+                <label class="check"><input type="checkbox" id="p2-fill-full-info" checked> 填入完整信息（与主页「填入完整信息」设置同步）</label>
+                <label class="check"><input type="checkbox" id="p2-attach" checked> 剪贴板粘贴附件</label>
+            </div>
+        </div>
+        <div class="row">
+            <button type="button" class="btn btn-success" onclick="savePathsConfig()">💾 保存路径配置</button>
+            <button type="button" class="btn" onclick="runPreflight('path2')">✅ 预检</button>
+            <button type="button" class="btn" id="p2-windows-btn" onclick="path2Windows()">🪟 窗口探测</button>
+            <button type="button" class="btn" id="p2-controls-btn" onclick="path2Controls()">🧭 控件探测（校准）</button>
+            <button type="button" class="btn" id="p2-body-btn" onclick="path2Controls(true)">🎯 正文控件探测</button>
+            <button type="button" class="btn btn-warning" id="p2-run-btn" onclick="path2Run(false)">▶️ 执行</button>
+            <button type="button" class="btn btn-danger" id="p2-force-btn" onclick="path2Run(true)">⚡ 强制运行</button>
+        </div>
+        <div class="checks" id="p2-result"></div>
+        <pre class="log" id="p2-log">尚未执行操作</pre>
+    </div>
+</div>
+
+<script>
+    let path2Running = false;
+    let factories = [];
+
+    function esc(text) {
+        return String(text == null ? '' : text).replace(/[&<>"']/g, function (ch) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        });
+    }
+
+    async function api(url, options) {
+        const response = await fetch(url, options || {});
+        return await response.json();
+    }
+
+    async function postJson(url, body) {
+        return await api(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body || {})
+        });
+    }
+
+    function showLog(text) {
+        document.getElementById('p2-log').textContent = text;
+    }
+
+    function setBusy(busy) {
+        ['p2-run-btn', 'p2-force-btn', 'p2-controls-btn', 'p2-body-btn', 'p2-windows-btn'].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (el) el.disabled = !!busy;
+        });
+    }
+
+    function val(id) {
+        const el = document.getElementById(id);
+        return el ? el.value.trim() : '';
+    }
+
+    function checked(id) {
+        const el = document.getElementById(id);
+        return !!(el && el.checked);
+    }
+
+    function initTheme() {
+        let theme = localStorage.getItem('mail-theme') || '';
+        if (!theme) {
+            theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+    }
+
+    function toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', current);
+        localStorage.setItem('mail-theme', current);
+    }
+
+    function renderChecks(containerId, checks) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        const list = checks || [];
+        if (!list.length) {
+            container.innerHTML = '<div class="empty">没有检查项</div>';
+            return;
+        }
+        container.innerHTML = list.map(function (item) {
+            const status = item.status || 'info';
+            const label = { pass: '通过', warn: '提醒', fail: '失败' }[status] || status;
+            const prefix = item.target ? '[' + item.target + '] ' : '';
+            return '<div class="check-item">' +
+                '<span class="badge ' + esc(status) + '">' + esc(label) + '</span>' +
+                '<div><b>' + esc(prefix + (item.name || '')) + '</b>：' + esc(item.detail || '') +
+                (item.hint ? '<div class="hint">' + esc(item.hint) + '</div>' : '') +
+                '</div></div>';
+        }).join('');
+    }
+
+    function buildPathsPayload() {
+        return {
+            path2: {
+                idle_minutes: parseFloat(val('p2-idle') || '0'),
+                require_idle: checked('p2-require-idle'),
+                window_start: val('p2-start'),
+                window_end: val('p2-end'),
+                dry_run: checked('p2-dry'),
+                window_title: val('p2-title') || 'Foxmail',
+                engine: val('p2-engine') || 'keyboard',
+                send_hotkey: val('p2-send-key') || 'ctrl+enter',
+                attach_via_clipboard: checked('p2-attach')
+            }
+        };
+    }
+
+    function applyPathsConfig(paths) {
+        const p2 = (paths && paths.path2) || {};
+        document.getElementById('p2-idle').value = p2.idle_minutes == null ? 10 : p2.idle_minutes;
+        document.getElementById('p2-require-idle').checked = p2.require_idle !== false;
+        document.getElementById('p2-start').value = p2.window_start || '';
+        document.getElementById('p2-end').value = p2.window_end || '';
+        document.getElementById('p2-dry').checked = p2.dry_run !== false;
+        document.getElementById('p2-title').value = p2.window_title || 'Foxmail';
+        document.getElementById('p2-engine').value = p2.engine || 'keyboard';
+        document.getElementById('p2-send-key').value = p2.send_hotkey || 'ctrl+enter';
+        document.getElementById('p2-attach').checked = p2.attach_via_clipboard !== false;
+    }
+
+    async function savePathsConfig() {
+        showLog('⏳ 正在保存路径二配置...');
+        try {
+            const data = await postJson('/api/config', {
+                fill_full_info: checked('p2-fill-full-info'),
+                paths: buildPathsPayload()
+            });
+            if (!data.success) {
+                showLog('❌ ' + (data.message || '保存失败'));
+                return;
+            }
+            applyPathsConfig((data.config || {}).paths || {});
+            showLog('✅ 路径二配置已保存（完整信息选项与主页共用，其余路径配置保持不变）');
+        } catch (e) {
+            showLog('❌ 保存失败：' + e);
+        }
+    }
+
+    async function loadFactories() {
+        try {
+            const data = await api('/api/contacts');
+            factories = data.factories || [];
+            const select = document.getElementById('p2-factory');
+            const current = select.value;
+            const options = ['<option value="">不使用厂区名单（全局收件人）</option>'];
+            factories.forEach(function (factory) {
+                const name = factory.name || '';
+                const toCount = (factory.recipients || []).length;
+                const ccCount = (factory.cc || []).length;
+                options.push('<option value="' + esc(name) + '">' + esc(name) +
+                    '（收件 ' + toCount + ' / 抄送 ' + ccCount + '）</option>');
+            });
+            select.innerHTML = options.join('');
+            const exists = Array.prototype.some.call(select.options, function (option) {
+                return option.value === current;
+            });
+            if (exists) select.value = current;
+        } catch (e) {
+            // 厂区读取失败时保留空选项，不影响手动填写
+        }
+    }
+
+    async function loadFiles() {
+        try {
+            const data = await api('/api/files');
+            const select = document.getElementById('p2-attachment');
+            const current = select.value;
+            const options = ['<option value="">不附加文件</option>'];
+            (data.files || []).forEach(function (file) {
+                options.push('<option value="' + esc(file.name) + '">' + esc(file.name) + '</option>');
+            });
+            select.innerHTML = options.join('');
+            const exists = Array.prototype.some.call(select.options, function (option) {
+                return option.value === current;
+            });
+            if (exists) select.value = current;
+        } catch (e) {
+            // 半成品文件读取失败时保留空选项
+        }
+    }
+
+    async function refreshRecipientsPreview() {
+        const el = document.getElementById('p2-recipients');
+        if (!el) return;
+        const factory = val('p2-factory');
+        const file = val('p2-attachment');
+        try {
+            const data = await api('/api/contacts/resolve?factory=' + encodeURIComponent(factory) +
+                (file ? '&file=' + encodeURIComponent(file) : ''));
+            if (!data.success) {
+                el.textContent = '收件人读取失败';
+                return;
+            }
+            const toText = (data.to_entries || data.to || []).length
+                ? (data.to_entries || data.to).join('；') : '未配置';
+            const ccText = (data.cc_entries || data.cc || []).length
+                ? (data.cc_entries || data.cc).join('；') : '无';
+            let source = data.source === 'factory' ? ('厂区：' + data.factory)
+                : (data.source === 'global' ? '全局收件人' : '未配置');
+            if (data.type_routed && data.recipient_factory) {
+                source += ' → 按文件类型改用名单：' + data.recipient_factory;
+            }
+            el.textContent = '收件人（' + (data.to || []).length + '）：' + toText +
+                '　抄送（' + (data.cc || []).length + '）：' + ccText + '　【' + source + '】';
+        } catch (e) {
+            el.textContent = '收件人读取失败';
+        }
+    }
+
+    async function loadStatus() {
+        const statusEl = document.getElementById('p2-status');
+        statusEl.textContent = '⏳ 正在探测 Foxmail 窗口与控件环境...';
+        try {
+            const data = await api('/api/paths/status');
+            if (!data.success) {
+                statusEl.textContent = '⚠️ 状态读取失败';
+                return;
+            }
+            const detected = data.detected || {};
+            const gate = detected.gate || {};
+            const windows = detected.foxmail_windows || [];
+            const idleMinutes = (detected.idle_seconds || 0) / 60;
+            statusEl.innerHTML =
+                'Foxmail 程序：<code>' + esc(detected.foxmail_exe || '未探测到') + '</code>　' +
+                '窗口：<code>' + windows.length + '</code> 个　' +
+                '当前空闲：<code>' + idleMinutes.toFixed(1) + '</code> 分钟　' +
+                'pywinauto：<code>' + (detected.pywinauto ? '已安装' : '未安装') + '</code><br>' +
+                '执行闸门：<code>' + (gate.allowed ? '允许执行'
+                    : esc((gate.reasons || []).join('；') || '需预检')) + '</code>　' +
+                '厂区名单：<code>' + ((detected.contacts || {}).factory_count || 0) + '</code> 个';
+            applyPathsConfig((data.config || {}));
+            document.getElementById('p2-fill-full-info').checked = data.fill_full_info !== false;
+        } catch (e) {
+            statusEl.textContent = '⚠️ 状态读取失败：' + e;
+        }
+    }
+
+    async function runPreflight(path) {
+        showLog('⏳ 正在预检路径二...');
+        try {
+            const data = await postJson('/api/paths/preflight', {
+                path: path || 'path2',
+                factory: val('p2-factory'),
+                paths: buildPathsPayload()
+            });
+            const checks = (data.results && data.results.path2 && data.results.path2.checks) || data.checks || [];
+            renderChecks('p2-result', checks);
+            const summary = data.summary || {};
+            showLog('预检完成：通过 ' + (summary.pass || 0) + ' / 提醒 ' + (summary.warn || 0) +
+                ' / 失败 ' + (summary.fail || 0));
+        } catch (e) {
+            showLog('❌ 预检请求失败：' + e);
+        }
+    }
+
+    async function path2Windows() {
+        const keyword = val('p2-title') || 'Foxmail';
+        try {
+            const data = await api('/api/path2/windows?keyword=' + encodeURIComponent(keyword));
+            if (!data.success) {
+                showLog(data.message || '探测失败');
+                return;
+            }
+            const windows = data.windows || [];
+            showLog(windows.length
+                ? windows.map(function (item) {
+                    return '[' + item.hwnd + '] ' + item.title + '\n     class=' + item.class + ' pid=' + item.pid;
+                }).join('\n')
+                : '未找到标题包含“' + keyword + '”的窗口');
+        } catch (e) {
+            showLog('❌ 窗口探测失败：' + e);
+        }
+    }
+
+    async function path2Controls(compose) {
+        const keyword = val('p2-title') || 'Foxmail';
+        showLog(compose
+            ? '⏳ 正在导出当前撰写窗口控件（用于核对正文控件）...'
+            : '⏳ 正在导出控件树（首次可能较慢）...');
+        try {
+            const payload = compose ? { target: 'compose' } : { keyword: keyword };
+            const data = await postJson('/api/path2/controls', payload);
+            if (!data.success) {
+                showLog('❌ ' + (data.message || '控件探测失败'));
+                return;
+            }
+            const lines = (data.controls || []).map(function (item) {
+                return item.type + ' | ' + (item.title || '') + ' | ' +
+                    (item.automation_id || '') + ' | ' + (item.class_name || '') +
+                    ' | ' + (item.rect || []).join(',');
+            });
+            const more = data.truncated ? '\n（控件较多，已截断）' : '';
+            showLog('窗口：' + data.window_title +
+                (data.window_hwnd ? '（hwnd=' + data.window_hwnd + '）' : '') +
+                '\n共 ' + lines.length + ' 个控件' + more + '\n\n' + lines.join('\n'));
+        } catch (e) {
+            showLog('❌ 控件探测失败：' + e);
+        }
+    }
+
+    async function path2Run(force) {
+        if (path2Running) {
+            showLog('⏳ 已有路径二任务正在执行，请等待其完成后再试');
+            return;
+        }
+        const payload = {
+            factory: val('p2-factory'),
+            attachment: val('p2-attachment'),
+            subject: val('p2-subject'),
+            body: document.getElementById('p2-body').value,
+            force: !!force,
+            dry_run: checked('p2-dry'),
+            fill_full_info: checked('p2-fill-full-info')
+        };
+        payload.body_html = '<div>' + esc(payload.body).replace(/\n/g, '<br>') + '</div>';
+        if (!payload.dry_run) {
+            const ok = window.confirm('当前未勾选“试运行”，将对 Foxmail 执行真实键盘/鼠标操作，并可能立即发送邮件。\n\n确认继续？');
+            if (!ok) {
+                showLog('已取消真实发送');
+                return;
+            }
+        }
+        path2Running = true;
+        setBusy(true);
+        showLog(payload.dry_run ? '⏳ 正在试运行（不会真实发送）...' : '⏳ 正在执行 GUI 自动化（真实发送）...');
+        try {
+            const data = await postJson('/api/path2/run', payload);
+            let text = (data.success ? '✅ ' : '❌ ') + (data.message || '');
+            if (data.dry_run) text += '\n（试运行：未发送任何按键/邮件）';
+            if (data.warnings && data.warnings.length) {
+                text += '\n\n⚠️ 注意事项：\n- ' + data.warnings.join('\n- ');
+            }
+            if (data.hint) text += '\n提示：' + data.hint;
+            if (data.log && data.log.length) text += '\n\n' + data.log.join('\n');
+            const info = data.info || {};
+            if (info.gate) {
+                text += '\n\n闸门：空闲 ' + (info.gate.idle_seconds / 60).toFixed(1) +
+                    ' 分钟 / 要求 ' + (info.gate.required_seconds / 60).toFixed(1) +
+                    ' 分钟；时间窗 ' + (info.gate.in_window ? '允许' : '不允许');
+            }
+            if (info.plan) {
+                text += '\n\n执行计划：\n- ' + info.plan.join('\n- ');
+            }
+            showLog(text);
+        } catch (e) {
+            showLog('❌ 执行请求失败：' + e);
+        } finally {
+            path2Running = false;
+            setBusy(false);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        initTheme();
+        const factorySelect = document.getElementById('p2-factory');
+        if (factorySelect) {
+            factorySelect.addEventListener('change', refreshRecipientsPreview);
+        }
+        const attachmentSelect = document.getElementById('p2-attachment');
+        if (attachmentSelect) {
+            attachmentSelect.addEventListener('change', refreshRecipientsPreview);
+        }
+        loadFactories();
+        loadFiles();
+        refreshRecipientsPreview();
+    });
+</script>
+</body>
+</html>

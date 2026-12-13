@@ -1,0 +1,7 @@
+# 邮件发送工具运行依赖（Python 3.9+，Windows）
+# 路径一/路径三仅依赖标准库；pywinauto/psutil 为路径二增强；pystray/Pillow 为托盘模式（页面用系统浏览器打开）。
+Flask>=3.0
+pywinauto>=0.6.9
+psutil>=5.9
+pystray>=0.19
+Pillow>=10.0

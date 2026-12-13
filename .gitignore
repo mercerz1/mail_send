@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# IDE and agent state
+.vscode/
+.trae/
+.superpowers/
+.screenshots/
+
+# Build artifacts
+build/
+dist/
+backup/
+
+# Runtime configuration and private data
+config.json
+config.json.bak_*
+data/
+logs/
+outbox_eml/
+
+# Temporary files
+_tmp_*
+*.log
