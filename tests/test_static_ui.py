@@ -38,6 +38,14 @@ class MainPageLayoutTests(unittest.TestCase):
         self.assertEqual(self.html.count('onclick="runSmtpPreflight()"'), 1)
         self.assertEqual(self.html.count('onclick="clearDraft()"'), 1)
 
+    def test_send_status_notice_sits_directly_under_editor_title(self):
+        title = self.html.index('✉️ 编辑邮件（由服务器发送）')
+        status = self.html.index('id="statusMessage"')
+        factory_select = self.html.index('id="factorySelect"')
+        self.assertEqual(self.html.count('id="statusMessage"'), 1)
+        self.assertLess(title, status)
+        self.assertLess(status, factory_select)
+
     def test_organize_clears_attachment_and_refreshes_files(self):
         start = self.html.index('async function organizeFiles()')
         end = self.html.index('async function', start + 10)
@@ -292,6 +300,29 @@ class ManagePageTests(unittest.TestCase):
         source = self.html[start:end]
         self.assertIn('recipientEntries', source)
         self.assertIn('esc(entry)', source)
+
+    def test_recipient_cards_scroll_inside_bounded_area(self):
+        start = self.html.index('.recipient-cards {')
+        end = self.html.index('}', start)
+        rule = self.html[start:end]
+        self.assertIn('max-height:', rule)
+        self.assertIn('overflow-y: auto', rule)
+
+    def test_factory_list_fills_column_instead_of_leaving_blank_area(self):
+        self.assertIn('class="card factory-list-card"', self.html)
+        self.assertIn('.factory-list-card', self.html)
+        start = self.html.index('.factory-list-card {')
+        end = self.html.index('}', start)
+        rule = self.html[start:end]
+        self.assertIn('display: flex', rule)
+        self.assertIn('flex-direction: column', rule)
+        self.assertIn('min-height: 0', rule)
+        list_start = self.html.index('.factory-list-card .list {')
+        list_end = self.html.index('}', list_start)
+        list_rule = self.html[list_start:list_end]
+        self.assertIn('flex:', list_rule)
+        self.assertIn('min-height: 0', list_rule)
+        self.assertIn('overflow', list_rule)
 
     def test_factory_cards_support_drag_reorder(self):
         self.assertIn('draggable="true"', self.html)

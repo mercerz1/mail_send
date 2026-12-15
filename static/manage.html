@@ -106,7 +106,12 @@
         .panel-grid { display: grid; grid-template-columns: 340px 1fr; gap: 16px; }
         @media (max-width: 900px) { .panel-grid { grid-template-columns: 1fr; } }
         .title { font-size: 15px; font-weight: 600; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
-        .list { max-height: 560px; overflow: auto; }
+        .list { min-height: 0; overflow-y: auto; }
+        .factory-list-card { display: flex; flex-direction: column; min-height: 0; }
+        .factory-list-card .list { flex: 1 1 0; min-height: 0; max-height: none; overflow-y: auto; padding-right: 4px; }
+        @media (max-width: 900px) {
+            .factory-list-card .list { flex: none; max-height: 420px; }
+        }
         .list-item {
             border: 1px solid var(--border-soft); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;
             cursor: pointer; background: var(--row-bg);
@@ -167,7 +172,11 @@
             padding: 8px 12px; border-radius: 8px; font-size: 12px; line-height: 1.7;
             margin-bottom: 12px; word-break: break-all;
         }
-        .recipient-cards { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+        .recipient-cards {
+            display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px;
+            max-height: 240px; overflow-y: auto; padding-right: 4px;
+            overscroll-behavior: contain; scrollbar-width: thin;
+        }
         .recipient-card {
             display: flex; align-items: center; justify-content: space-between; gap: 8px;
             padding: 6px 10px; border: 1px solid var(--border-soft); border-radius: 6px;
@@ -233,7 +242,7 @@
                 手工修改该文件后，点「🔄 重新加载」或刷新页面即可生效；运行程序旁边的 exe 与源码目录是两个独立位置，请确认修改的是正在运行的程序目录。
             </div>
             <div class="panel-grid">
-                <div class="card">
+                <div class="card factory-list-card">
                     <div class="title">
                         <span>厂区列表</span>
                         <span>
